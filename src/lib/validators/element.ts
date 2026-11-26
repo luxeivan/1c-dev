@@ -70,6 +70,21 @@ export const elementDiffSchema = z.object({
   to: z.number().int().min(1),
 });
 
+/** Достаёт список id вложений из payload ревизии RESULT. */
+export function attachmentIdsFrom(payload: unknown): string[] {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+    return [];
+  }
+
+  const ids = (payload as { attachmentIds?: unknown }).attachmentIds;
+
+  if (!Array.isArray(ids)) {
+    return [];
+  }
+
+  return ids.filter((item): item is string => typeof item === 'string' && item !== '');
+}
+
 /** Достаёт текст из payload любой ревизии текстового элемента. */
 export function textFromPayload(payload: unknown): string | null {
   if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {

@@ -31,6 +31,9 @@ export default defineConfig({
         env: {
           NEXTAUTH_URL: baseURL,
           NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? 'e2e-secret',
+          UPLOAD_DIR: process.env.UPLOAD_DIR ?? './.uploads-e2e',
+          // В e2e все сценарии идут с одного IP — ослабляем лимит попыток входа/регистрации.
+          RATE_LIMIT_ATTEMPTS: process.env.RATE_LIMIT_ATTEMPTS ?? '1000',
         },
       },
   projects: [
