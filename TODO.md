@@ -1,0 +1,81 @@
+# TODO — этапы MVP
+
+Обновляется в конце каждой итерации. Один этап = одна feature-ветка = один merge в `main`.
+
+## Этап 1 — Скелет проекта и инфраструктура ✅ (ветка `feature/01-scaffold`)
+
+- [x] `package.json` (pnpm) + скрипты dev/build/start/lint/typecheck/test/test:e2e/prisma:*
+- [x] TypeScript strict, ESLint strict, Prettier, husky + lint-staged
+- [x] Next.js App Router: layout/page, AntD ConfigProvider, светлая/тёмная тема (localStorage)
+- [x] Логотип для хедера + favicon в тематике проекта
+- [x] `.env.example` (AGENTS.md §10.3)
+- [x] `Dockerfile` (multi-stage, prod), `Dockerfile.dev`
+- [x] `docker-compose.yml` (web + db + nginx(profile edge) + backup, healthchecks)
+- [x] `docker-compose.dev.yml` (db + adminer + web hot-reload)
+- [x] Nginx-конфиг (HTTP на этапе 1) + host-конфиг для 1c-dev.luxeivan.ru
+- [x] `prisma/schema.prisma` — вся модель §4 + Auth.js таблицы + enum
+- [x] Первая миграция `20260101000000_init`
+- [x] `prisma/seed.ts` — админ, 3 категории, 3 тега, 5 областей, демо-задача
+- [x] `src/server/db.ts`, `src/lib/logger.ts`, `src/lib/constants.ts`
+- [x] Vitest: healthcheck + утилиты
+- [x] `README.md`, `CHANGELOG.md`, `docs/ER.md`
+- [x] Деплой на `werstakoff@192.168.1.65:/srv/1c-dev`
+- [x] HTTPS-сертификат для `1c-dev.luxeivan.ru` + nginx
+- [ ] Решение владельца: whitelist-дополнения (`tsx`, `@ant-design/nextjs-registry`)
+
+## Этап 2 — Аутентификация и RBAC
+
+- [ ] Auth.js Credentials provider (argon2), регистрация/логин/логаут
+- [ ] Rate-limit на `/register`, `/login` (5 попыток/мин/IP)
+- [ ] Роли USER/ADMIN, middleware-гарды, редиректы
+- [ ] `AuditLog` для LOGIN/LOGOUT
+- [ ] Тесты: хеширование, гарды, rate-limit
+
+## Этап 3 — Задачи (CRUD) и публичность
+
+- [ ] tRPC-роутеры task/tag/category/applicationArea
+- [ ] Список задач (AntD Table, серверная пагинация/сортировка/фильтры)
+- [ ] Создание/редактирование/soft-delete, смена `isPublic`
+- [ ] Публичная и авторизованная части
+
+## Этап 4 — Элементы и ревизии
+
+- [ ] Element/ElementRevision сервис (нумерация MAX+1, checksum-сравнение)
+- [ ] Markdown-редактор с предпросмотром (react-markdown + remark-gfm + rehype-sanitize)
+- [ ] История ревизий, diff
+
+## Этап 5 — Вложения
+
+- [ ] Storage-интерфейс + local-реализация
+- [ ] Загрузка/скачивание через `/api/files/[...path]`, проверка magic bytes
+- [ ] Дедуп по checksum, лимиты размера/расширений из `Setting`
+
+## Этап 6 — Ссылки, теги, категории, области, кастомные поля, комментарии
+
+- [ ] CRUD-роутеры и UI для всех справочников
+- [ ] Кастомные поля (типы из enum) и их значения
+- [ ] Комментарии (Markdown)
+
+## Этап 7 — Версии (ручные релизы)
+
+- [ ] Создание `TaskVersion` (черновик → публикация)
+- [ ] Diff двух версий (unified diff текста, файлы по checksum, links/tags/customfields списком)
+- [ ] Откат на версию (новые ревизии + `currentVersionId`)
+
+## Этап 8 — Админка и аудит
+
+- [ ] Пользователи/роли, справочники, настройки системы, audit log
+- [ ] Модерация публичности, восстановление soft-deleted задач
+- [ ] `Notification` (toast-история)
+
+## Этап 9 — Экспорт и поиск
+
+- [ ] Поиск ILIKE по title/idea/extra_desc (debounce 300ms)
+- [ ] Экспорт в Excel (`exceljs`) с учётом фильтров
+
+## Этап 10 — E2E, CI и прод
+
+- [ ] Playwright smoke-сценарий (регистрация → задача → промт → файл → версия → публикация → гость)
+- [ ] GitHub Actions (lint, test, build образа)
+- [ ] HTTPS/certbot-автообновление, бэкапы, мониторинг
+- [ ] Финальные приёмочные сценарии §14

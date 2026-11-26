@@ -1,0 +1,60 @@
+# ER — доменная модель
+
+Источник схемы — `prisma/schema.prisma`. Все таблицы и колонки в БД в `snake_case` (`@@map`/`@map`),
+модели и поля в Prisma — `PascalCase`/`camelCase`.
+
+## Схема связей
+
+```
+User 1─* Task                 (Task.authorId, soft-delete через Task.deletedAt)
+Task 1─* Element              (kind: IDEA | PROMPT | RESULT | EXTRA_DESC | APP_AREA)
+Element 1─* ElementRevision   (uniq elementId+revisionNumber, payload Json, checksum)
+Task 1─* Attachment           (storagePath, checksum, soft-delete)
+Task 1─* Link                 (type: GIT | DEMO | DOC | OTHER)
+Task *─* Tag                  (M2M через TaskTag)
+Category 1─* Category         (self-relation, parentId)
+ApplicationArea               (isApproved, createdById)
+Task 1─* Comment              (soft-delete)
+CustomField 1─* CustomFieldValue *─1 Task   (uniq customFieldId+taskId)
+Task 1─* TaskVersion 1─* TaskVersionItem    (uniq taskId+versionNumber)
+Task.currentVersionId → TaskVersion.id      (uniq, onDelete: SetNull)
+User 1─* AuditLog             (userId nullable, onDelete: SetNull)
+Setting                       (key unique, value Json)
+Notification                  (userId, kind, payload, isRead)
+Session / Account / VerificationToken — стандартные таблицы Auth.js
+```
+
+## Правила и инварианты
+
+1. **Task** — центральная сущность. Удаление — soft (`deletedAt`), восстановление — админ.
+2. **Элементы**: ровно один активный `IDEA`, ровно один `EXTRA_DESC`, любое количество
+   `PROMPT` / `RESULT` / `APP_AREA`. Инвариант обеспечивается сервисным слоем (этап 4).
+3. **ElementRevision** — единственный источник содержимого и неизменяем после создания:
+   - `IDEA` / `PROMPT` / `EXTRA_DESC`: `payload.text` (Markdown);
+   - `RESULT`: `payload.attachmentIds: string[]`;
+   - `APP_AREA`: `payload.applicationAreaId: string`.
+   `revisionNumber` = MAX+1 внутри транзакции; `checksum` — sha256 канонического JSON payload,
+   при совпадении с последней ревизией новая не создаётся (этап 4).
+4. **Attachment** дедуплицируется по `checksum` в рамках задачи; имя на диске `uuid.ext`,
+   `originalName` — в БД.
+5. **TaskVersion** — снимок выбранных ревизий (`TaskVersionItem`), неизменяем после публикации
+   (`isDraft = false`). `label`/`comment` редактируются только у черновика.
+6. **Task.currentVersionId** — указатель на «актуальную» версию задачи; ставится при создании
+   версии/откате.
+7. **AuditLog** полиморфен (`entityType`, `entityId`), внешнего ключа на сущность нет.
+8. **Notification** — история toast-уведомлений; email — Phase 2.
+
+## Открытые решения (фиксируются по мере реализации)
+
+| Вопрос | Решение | Этап |
+| --- | --- | --- |
+| Откат версии: перезапись или новые ревизии | новые ревизии на основе снимка; `currentVersionId = v.id` | 7 |
+| Diff attachments | список «добавлены/удалены/изменены по checksum» | 7 |
+| Хранение файлов | local volume (`Storage { put, get, delete, exists }`), Phase 2 — S3 | 5 |
+| Инвариант «один IDEA/EXTRA_DESC» | проверка в сервисе + транзакция; БД-констрейнт невозможен без частичного индекса — при необходимости добавим в миграции | 4 |
+| Каскады | элементы/ревизии/ссылки/теги/версии — `onDelete: Cascade` от Task; `currentVersionId` — `SetNull` | 1 |
+
+## Миграции
+
+- `20260101000000_init` — полная схема этапа 1.
+- Правило: миграции не редактируются после применения; изменения — новой миграцией.
