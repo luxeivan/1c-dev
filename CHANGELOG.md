@@ -1,0 +1,40 @@
+# Changelog
+
+Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
+версии — по этапам MVP.
+
+## [0.1.0] — 2026-01-01 · Этап 1: скелет проекта и инфраструктура
+
+### Added
+
+- `package.json` (pnpm), скрипты `dev/build/start/lint/typecheck/test/test:e2e/prisma:*`.
+- TypeScript strict (`noUncheckedIndexedAccess`, `noImplicitOverride`, `noUnused*`), alias `@/* → src/*`.
+- ESLint strict (`no-console`, `import/order`, `@typescript-eslint/*`) + Prettier + husky/lint-staged.
+- Next.js 14 App Router: `layout.tsx`, `page.tsx` («Hello, Каталог 1С-разработок»), AntD `ConfigProvider`,
+  переключатель светлой/тёмной темы (localStorage `1cdev-theme`), русская локаль AntD.
+- Логотип хедера (SVG) и favicon (`src/app/icon.svg`) в тематике каталога 1С-разработок.
+- `.env.example` со всеми переменными из AGENTS.md §10.3 + переменные seed и compose.
+- `Dockerfile` (multi-stage, Node 20 + pnpm, entrypoint с `prisma migrate deploy`), `Dockerfile.dev`.
+- `docker-compose.yml` (web + db + backup + опциональный nginx-профиль `edge`),
+  `docker-compose.dev.yml` (db + adminer + web hot-reload).
+- Nginx: `nginx/default.conf` (контейнерный edge, HTTP), `nginx/1c-dev.luxeivan.ru.http.conf`
+  (host-nginx до сертификата), `nginx/1c-dev.luxeivan.ru.conf` (HTTPS).
+- `prisma/schema.prisma`: полная доменная модель (User, Task, Element, ElementRevision, Attachment, Link,
+  Tag, TaskTag, Category, ApplicationArea, Comment, CustomField, CustomFieldValue, TaskVersion,
+  TaskVersionItem, AuditLog, Setting, Notification, Session, Account, VerificationToken) + все enum.
+- Первая миграция `20260101000000_init`.
+- `prisma/seed.ts`: админ из env, 3 категории, 3 тега, 5 областей применения, демо-задача с ревизиями.
+- `src/server/db.ts` (Prisma singleton + pino-логи), `src/lib/logger.ts` (pino), `src/lib/constants.ts`
+  (enum-обёртки, конфиг из env).
+- `GET /api/health`, `GET /api/health/db`.
+- Vitest: 30 unit-тестов (slug, checksum, файлы, конфиг, healthcheck).
+- Скрипты: `deploy.sh`, `setup-server.sh`, `backup-db.sh`, `merge-to-main.sh`.
+- README, `docs/ER.md`, `docs/dev-quickstart.md`, план этапов в AGENTS.md.
+
+### Notes
+
+- Добавлена зависимость `tsx` (devDependency) для запуска `prisma/seed.ts` — требуется одобрение владельца.
+- `@ant-design/nextjs-registry` не используется (вне whitelist): AntD-стили применяются клиентски,
+  возможен краткий нестилизованный первый кадр. Кандидат на добавление в whitelist.
+- `output: 'standalone'` не используется: на Windows-хосте сборка падала на symlink-EPERM,
+  прод-образ копирует `node_modules` целиком.
