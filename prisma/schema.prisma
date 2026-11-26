@@ -83,12 +83,12 @@ model User {
   id           String    @id @default(cuid())
   email        String    @unique
   name         String
-  passwordHash String
+  passwordHash String    @map("password_hash")
   role         Role      @default(USER)
   isActive     Boolean   @default(true) @map("is_active")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime?
+  deletedAt    DateTime? @map("deleted_at")
 
   tasks            Task[]            @relation("TaskAuthor")
   elementRevisions ElementRevision[]
@@ -110,7 +110,7 @@ model User {
 model Session {
   id           String   @id @default(cuid())
   sessionToken String   @unique @map("session_token")
-  userId       String
+  userId       String   @map("user_id")
   expires      DateTime
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -123,10 +123,10 @@ model Session {
 
 model Account {
   id                String  @id @default(cuid())
-  userId            String
+  userId            String  @map("user_id")
   type              String
   provider          String
-  providerAccountId String
+  providerAccountId String  @map("provider_account_id")
   refresh_token     String?
   access_token      String?
   expires_at        Int?
@@ -161,11 +161,11 @@ model Task {
   title            String
   status           TaskStatus @default(DRAFT)
   isPublic         Boolean    @default(false) @map("is_public")
-  authorId         String
+  authorId         String     @map("author_id")
   currentVersionId String?    @unique @map("current_version_id")
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
-  deletedAt        DateTime?
+  deletedAt        DateTime?  @map("deleted_at")
 
   author         User         @relation("TaskAuthor", fields: [authorId], references: [id])
   currentVersion TaskVersion? @relation("TaskCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
@@ -188,12 +188,12 @@ model Task {
 
 model Element {
   id        String      @id @default(cuid())
-  taskId    String
+  taskId    String      @map("task_id")
   kind      ElementKind
   sortOrder Int         @default(0) @map("sort_order")
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @updatedAt @map("updated_at")
-  deletedAt DateTime?
+  deletedAt DateTime?   @map("deleted_at")
 
   task         Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
   revisions    ElementRevision[]
@@ -206,12 +206,12 @@ model Element {
 
 model ElementRevision {
   id             String   @id @default(cuid())
-  elementId      String
-  revisionNumber Int
+  elementId      String   @map("element_id")
+  revisionNumber Int      @map("revision_number")
   payload        Json
   checksum       String
   comment        String?
-  authorId       String
+  authorId       String   @map("author_id")
   createdAt      DateTime @default(now()) @map("created_at")
 
   element      Element           @relation(fields: [elementId], references: [id], onDelete: Cascade)
@@ -227,16 +227,16 @@ model ElementRevision {
 
 model Attachment {
   id           String    @id @default(cuid())
-  taskId       String
+  taskId       String    @map("task_id")
   filename     String
-  originalName String
-  mimeType     String
+  originalName String    @map("original_name")
+  mimeType     String    @map("mime_type")
   size         Int
   checksum     String
-  storagePath  String
-  uploadedById String
+  storagePath  String    @map("storage_path")
+  uploadedById String    @map("uploaded_by_id")
   createdAt    DateTime  @default(now()) @map("created_at")
-  deletedAt    DateTime?
+  deletedAt    DateTime? @map("deleted_at")
 
   task       Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   uploadedBy User @relation(fields: [uploadedById], references: [id])
@@ -249,7 +249,7 @@ model Attachment {
 
 model Link {
   id        String   @id @default(cuid())
-  taskId    String
+  taskId    String   @map("task_id")
   url       String
   label     String?
   type      LinkType @default(OTHER)
@@ -278,8 +278,8 @@ model Tag {
 }
 
 model TaskTag {
-  taskId String
-  tagId  String
+  taskId String @map("task_id")
+  tagId  String @map("tag_id")
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
@@ -293,7 +293,7 @@ model Category {
   id        String   @id @default(cuid())
   name      String
   slug      String   @unique
-  parentId  String?
+  parentId  String?  @map("parent_id")
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -309,7 +309,7 @@ model ApplicationArea {
   name        String   @unique
   slug        String   @unique
   isApproved  Boolean  @default(false) @map("is_approved")
-  createdById String
+  createdById String   @map("created_by_id")
   createdAt   DateTime @default(now()) @map("created_at")
 
   createdBy User @relation(fields: [createdById], references: [id])
@@ -325,12 +325,12 @@ model ApplicationArea {
 
 model Comment {
   id        String    @id @default(cuid())
-  taskId    String
-  authorId  String
+  taskId    String    @map("task_id")
+  authorId  String    @map("author_id")
   body      String
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
-  deletedAt DateTime?
+  deletedAt DateTime? @map("deleted_at")
 
   task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id])
@@ -357,8 +357,8 @@ model CustomField {
 
 model CustomFieldValue {
   id            String   @id @default(cuid())
-  customFieldId String
-  taskId        String
+  customFieldId String   @map("custom_field_id")
+  taskId        String   @map("task_id")
   value         Json
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -376,11 +376,11 @@ model CustomFieldValue {
 
 model TaskVersion {
   id            String   @id @default(cuid())
-  taskId        String
-  versionNumber Int
+  taskId        String   @map("task_id")
+  versionNumber Int      @map("version_number")
   label         String?
   comment       String?
-  authorId      String
+  authorId      String   @map("author_id")
   createdAt     DateTime @default(now()) @map("created_at")
   isDraft       Boolean  @default(false) @map("is_draft")
 
@@ -396,9 +396,9 @@ model TaskVersion {
 }
 
 model TaskVersionItem {
-  taskVersionId     String
-  elementId         String
-  elementRevisionId String
+  taskVersionId     String @map("task_version_id")
+  elementId         String @map("element_id")
+  elementRevisionId String @map("element_revision_id")
 
   taskVersion     TaskVersion     @relation(fields: [taskVersionId], references: [id], onDelete: Cascade)
   element         Element         @relation(fields: [elementId], references: [id], onDelete: Cascade)
@@ -415,9 +415,9 @@ model TaskVersionItem {
 
 model AuditLog {
   id         String      @id @default(cuid())
-  userId     String?
-  entityType String
-  entityId   String
+  userId     String?     @map("user_id")
+  entityType String      @map("entity_type")
+  entityId   String      @map("entity_id")
   action     AuditAction
   payload    Json?
   ip         String?
@@ -443,7 +443,7 @@ model Setting {
 
 model Notification {
   id        String   @id @default(cuid())
-  userId    String
+  userId    String   @map("user_id")
   kind      String
   payload   Json
   isRead    Boolean  @default(false) @map("is_read")

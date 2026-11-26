@@ -20,9 +20,10 @@
 - `@ant-design/nextjs-registry` — SSR-инъекция стилей AntD (одобрено владельцем).
 - Playwright: 6 smoke-тестов (гостевой редирект, регистрация, выход, неверный/верный пароль, темы).
 - Zod-схемы `registerSchema` / `loginSchema`, `docs/API.md`.
-- Миграции `20260102000000_snake_case_columns` и `20260102000100_snake_case_indexes`:
-  все колонки БД приведены к `snake_case` (RENAME COLUMN, данные сохранены), имена индексов и
-  констрейнтов — тоже.
+- Миграции `20260102000000_snake_case_columns`, `20260102000100_snake_case_indexes`,
+  `20260102000200_snake_case_columns_rest`, `20260102000300_snake_case_indexes_rest`:
+  все колонки БД приведены к `snake_case` (только `RENAME COLUMN`, данные сохранены),
+  имена индексов/констрейнтов — тоже.
 
 ### Changed
 
