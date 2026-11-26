@@ -1,0 +1,189 @@
+'use client';
+
+import { DeleteOutlined, SaveOutlined } from '@ant-design/icons';
+import { App as AntApp, Button, Card, Form, Input, Modal, Select, Space, Switch, Tag } from 'antd';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+import { TASK_STATUS_LABELS } from '@/lib/constants';
+import { trpc } from '@/lib/trpc/client';
+import { TASK_STATUSES, type TaskStatusValue } from '@/lib/validators/task';
+
+export type TaskFormValues = {
+  title: string;
+  status: TaskStatusValue;
+  isPublic: boolean;
+  categoryId: string | null;
+  tagIds: string[];
+};
+
+type Props = {
+  mode: 'create' | 'edit';
+  initial?: TaskFormValues & { slug: string };
+  categories: { id: string; name: string }[];
+  tags: { id: string; name: string }[];
+};
+
+const DEFAULT_VALUES: TaskFormValues = {
+  title: '',
+  status: 'DRAFT',
+  isPublic: false,
+  categoryId: null,
+  tagIds: [],
+};
+
+export function TaskForm({ mode, initial, categories, tags }: Props) {
+  const router = useRouter();
+  const { message } = AntApp.useApp();
+  const [form] = Form.useForm<TaskFormValues>();
+  const [saving, setSaving] = useState(false);
+
+  const createMutation = trpc.task.create.useMutation();
+  const updateMutation = trpc.task.update.useMutation();
+  const removeMutation = trpc.task.remove.useMutation();
+
+  const onFinish = async (values: TaskFormValues): Promise<void> => {
+    setSaving(true);
+
+    try {
+      if (mode === 'create') {
+        const created = await createMutation.mutateAsync({
+          title: values.title,
+          status: values.status,
+          isPublic: values.isPublic,
+          categoryId: values.categoryId ?? null,
+          tagIds: values.tagIds,
+        });
+
+        message.success('Задача создана');
+        router.push(`/tasks/${created.slug}/edit`);
+        router.refresh();
+
+        return;
+      }
+
+      if (initial === undefined) {
+        return;
+      }
+
+      await updateMutation.mutateAsync({
+        slug: initial.slug,
+        title: values.title,
+        status: values.status,
+        isPublic: values.isPublic,
+        categoryId: values.categoryId ?? null,
+        tagIds: values.tagIds,
+      });
+
+      message.success('Изменения сохранены');
+      router.refresh();
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Не удалось сохранить задачу');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onDelete = (): void => {
+    if (initial === undefined) {
+      return;
+    }
+
+    Modal.confirm({
+      title: 'Удалить задачу?',
+      content: 'Задача будет скрыта (soft-delete). Восстановить сможет администратор.',
+      okText: 'Удалить',
+      okButtonProps: { danger: true },
+      cancelText: 'Отмена',
+      onOk: async () => {
+        try {
+          await removeMutation.mutateAsync({ slug: initial.slug });
+          message.success('Задача удалена');
+          router.push('/tasks');
+          router.refresh();
+        } catch (error) {
+          message.error(error instanceof Error ? error.message : 'Не удалось удалить задачу');
+        }
+      },
+    });
+  };
+
+  return (
+    <Card>
+      <Form<TaskFormValues>
+        form={form}
+        layout="vertical"
+        initialValues={initial ?? DEFAULT_VALUES}
+        onFinish={(values) => void onFinish(values)}
+        requiredMark={false}
+      >
+        <Form.Item
+          label="Название"
+          name="title"
+          rules={[
+            { required: true, message: 'Укажите название' },
+            { min: 3, message: 'Не короче 3 символов' },
+            { max: 200, message: 'Не длиннее 200 символов' },
+          ]}
+        >
+          <Input placeholder="Например: Автозагрузка файлов через ИИ-агента" size="large" />
+        </Form.Item>
+
+        <Space size={16} wrap style={{ display: 'flex' }}>
+          <Form.Item label="Статус" name="status" style={{ minWidth: 220 }}>
+            <Select
+              options={TASK_STATUSES.map((status) => ({
+                value: status,
+                label: TASK_STATUS_LABELS[status],
+              }))}
+            />
+          </Form.Item>
+
+          <Form.Item label="Категория" name="categoryId" style={{ minWidth: 240 }}>
+            <Select
+              allowClear
+              placeholder="Без категории"
+              options={categories.map((category) => ({ value: category.id, label: category.name }))}
+            />
+          </Form.Item>
+
+          <Form.Item label="Публичная задача" name="isPublic" valuePropName="checked">
+            <Switch checkedChildren="Да" unCheckedChildren="Нет" />
+          </Form.Item>
+        </Space>
+
+        <Form.Item label="Теги" name="tagIds">
+          <Select
+            mode="multiple"
+            allowClear
+            placeholder="Выберите теги"
+            options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
+            tagRender={({ label, closable, onClose }) => (
+              <Tag closable={closable} onClose={onClose} style={{ marginInlineEnd: 4 }}>
+                {label}
+              </Tag>
+            )}
+          />
+        </Form.Item>
+
+        <Space size={12} wrap>
+          <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving}>
+            {mode === 'create' ? 'Создать задачу' : 'Сохранить'}
+          </Button>
+          <Button
+            onClick={() =>
+              router.push(mode === 'create' ? '/tasks' : `/tasks/${initial?.slug ?? ''}`)
+            }
+          >
+            Отмена
+          </Button>
+          {mode === 'edit' ? (
+            <Button danger icon={<DeleteOutlined />} onClick={onDelete}>
+              Удалить
+            </Button>
+          ) : null}
+        </Space>
+      </Form>
+    </Card>
+  );
+}

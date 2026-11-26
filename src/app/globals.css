@@ -214,3 +214,52 @@ a {
     display: none;
   }
 }
+
+.page-section__title--task {
+  margin-top: 12px;
+}
+
+.task-link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.task-link:hover {
+  text-decoration: underline;
+}
+
+.task-link__meta {
+  font-size: 12px;
+}
+
+.task-filters {
+  border-radius: 14px;
+}
+
+.markdown-plain {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+
+.app-nav {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+}
+
+.app-nav__link {
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 10px;
+}
+
+.app-nav__link:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.text-secondary {
+  color: var(--text-muted);
+}
