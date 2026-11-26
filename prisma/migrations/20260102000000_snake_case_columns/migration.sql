@@ -1,0 +1,37 @@
+-- Этап 2: приведение имён колонок к snake_case.
+-- Переименования безопасны для данных (RENAME COLUMN), индексы/констрейнты следуют за колонкой.
+
+ALTER TABLE "users" RENAME COLUMN "isActive" TO "is_active";
+ALTER TABLE "users" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "users" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "sessions" RENAME COLUMN "sessionToken" TO "session_token";
+ALTER TABLE "sessions" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "sessions" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "tasks" RENAME COLUMN "isPublic" TO "is_public";
+ALTER TABLE "tasks" RENAME COLUMN "currentVersionId" TO "current_version_id";
+ALTER TABLE "tasks" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "tasks" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "elements" RENAME COLUMN "sortOrder" TO "sort_order";
+ALTER TABLE "elements" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "elements" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "element_revisions" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "attachments" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "links" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "links" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "tags" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "categories" RENAME COLUMN "sortOrder" TO "sort_order";
+ALTER TABLE "categories" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "application_areas" RENAME COLUMN "isApproved" TO "is_approved";
+ALTER TABLE "application_areas" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "comments" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "comments" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "custom_fields" RENAME COLUMN "isRequired" TO "is_required";
+ALTER TABLE "custom_fields" RENAME COLUMN "sortOrder" TO "sort_order";
+ALTER TABLE "custom_fields" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "custom_field_values" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "task_versions" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "task_versions" RENAME COLUMN "isDraft" TO "is_draft";
+ALTER TABLE "audit_logs" RENAME COLUMN "createdAt" TO "created_at";
+ALTER TABLE "settings" RENAME COLUMN "updatedAt" TO "updated_at";
+ALTER TABLE "notifications" RENAME COLUMN "isRead" TO "is_read";
+ALTER TABLE "notifications" RENAME COLUMN "createdAt" TO "created_at";

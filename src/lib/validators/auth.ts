@@ -31,10 +31,3 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
-
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Укажите текущий пароль'),
-  newPassword: password,
-});
-
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
