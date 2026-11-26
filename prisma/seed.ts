@@ -3,7 +3,14 @@
 // Запуск: pnpm prisma:seed (или `prisma db seed`).
 // Идемпотентен: повторный запуск обновляет справочники и не плодит дубли.
 
-import { PrismaClient, ElementKind, LinkType, Role, TaskStatus } from '@prisma/client';
+import {
+  CustomFieldType,
+  ElementKind,
+  LinkType,
+  PrismaClient,
+  Role,
+  TaskStatus,
+} from '@prisma/client';
 import { argon2id, hash } from 'argon2';
 
 import { payloadChecksum } from '../src/lib/utils/checksum';
@@ -86,6 +93,63 @@ async function seedApplicationAreas(adminId: string) {
   }
 
   console.log(`✓ области применения: ${APPLICATION_AREAS.length}`);
+}
+
+type SeedCustomField = {
+  name: string;
+  slug: string;
+  type: CustomFieldType;
+  options?: readonly string[];
+  isRequired: boolean;
+  sortOrder: number;
+};
+
+const CUSTOM_FIELDS: readonly SeedCustomField[] = [
+  {
+    name: 'Сложность',
+    slug: 'slozhnost',
+    type: CustomFieldType.SELECT,
+    options: ['Простая', 'Средняя', 'Сложная'],
+    isRequired: false,
+    sortOrder: 1,
+  },
+  {
+    name: 'Платформа',
+    slug: 'platforma',
+    type: CustomFieldType.SELECT,
+    options: ['УТ 11', 'ЗУП 3.1', 'ERP 2', 'Не зависит'],
+    isRequired: false,
+    sortOrder: 2,
+  },
+  {
+    name: 'Готово к внедрению',
+    slug: 'gotovo-k-vnedreniyu',
+    type: CustomFieldType.BOOLEAN,
+    isRequired: false,
+    sortOrder: 3,
+  },
+];
+
+function fieldData(field: SeedCustomField) {
+  return {
+    name: field.name,
+    type: field.type,
+    isRequired: field.isRequired,
+    sortOrder: field.sortOrder,
+    ...(field.options === undefined ? {} : { options: [...field.options] }),
+  };
+}
+
+async function seedCustomFields() {
+  for (const field of CUSTOM_FIELDS) {
+    await prisma.customField.upsert({
+      where: { slug: field.slug },
+      update: fieldData(field),
+      create: { slug: field.slug, ...fieldData(field) },
+    });
+  }
+
+  console.log(`✓ кастомные поля: ${CUSTOM_FIELDS.length}`);
 }
 
 async function seedDemoTask(authorId: string) {
@@ -193,6 +257,7 @@ async function main() {
   await seedCategories();
   await seedTags();
   await seedApplicationAreas(admin.id);
+  await seedCustomFields();
   await seedDemoTask(admin.id);
 
   console.log('Готово.');

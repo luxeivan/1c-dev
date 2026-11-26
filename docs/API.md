@@ -77,6 +77,34 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 Проверка видимости — как у задачи (§5.1): гость видит ревизии только публичных задач,
 правка (`element.save`) требует прав на редактирование задачи (§5.4).
 
+### `link`, `comment`, `customField`
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `link.list` | public | `{ taskSlug }` | `{ id, url, label, type, createdAt }[]` |
+| `link.create` | protected | `{ taskSlug, url, type?, label? }` | `LinkInfo` (для `GIT` — домен из `GIT_DOMAIN_WHITELIST`) |
+| `link.update` | protected | `{ id, url?, type?, label? }` | `LinkInfo` |
+| `link.remove` | protected | `{ id }` | `{ id }` |
+| `comment.list` | public | `{ taskSlug }` | `{ id, body, authorName, createdAt, canEdit }[]` |
+| `comment.create` | protected | `{ taskSlug, body }` | `CommentInfo` |
+| `comment.update` | protected | `{ id, body }` | `{ id }` (свой комментарий или админ) |
+| `comment.remove` | protected | `{ id }` | `{ id }` (soft-delete) |
+| `customField.fields` | public | — | `{ id, name, slug, type, options, isRequired, sortOrder }[]` |
+| `customField.values` | public | `{ taskSlug }` | `{ customFieldId, value }[]` |
+| `customField.setValues` | protected | `{ taskSlug, values: [{ customFieldId, value }] }` | актуальные значения |
+
+`value` валидируется по типу поля: `TEXT` (строка), `NUMBER`, `DATE` (`ГГГГ-ММ-ДД`),
+`SELECT` (значение из `options`), `BOOLEAN`. Пустое значение удаляет запись,
+обязательное поле пустым быть не может.
+
+### `applicationArea` / `element.remove`
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `applicationArea.list` | public | — | подтверждённые области + свои pending |
+| `applicationArea.create` | protected | `{ name }` | `{ id, name, slug, isApproved: false }` |
+| `element.remove` | protected | `{ elementId }` | `{ id }` — soft-delete (кроме `IDEA`/`EXTRA_DESC`) |
+
 ### `attachment`
 
 | Процедура | Доступ | Вход | Выход |

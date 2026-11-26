@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { createTask } from './helpers';
+
 /**
  * Этап 3: задачи — гостевой список, создание, публикация, гостевой просмотр,
  * приватность. Один браузерный контекст на serial-набор (сессия сохраняется).
@@ -49,12 +51,7 @@ test.describe.serial('задачи', () => {
 
     await expect(page).toHaveURL(/\/tasks\/new/);
 
-    await page.getByLabel('Название').fill(title);
-    await page.getByRole('button', { name: 'Создать задачу' }).click();
-
-    await expect(page).toHaveURL(/\/tasks\/[a-z0-9-]+\/edit/, { timeout: 30_000 });
-
-    slug = new URL(page.url()).pathname.split('/')[2] ?? '';
+    slug = await createTask(page, title);
     expect(slug).not.toBe('');
     await expect(page.getByRole('heading', { name: 'Редактирование' })).toBeVisible();
   });
@@ -68,7 +65,7 @@ test.describe.serial('задачи', () => {
       .locator('.ant-select-selector')
       .click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'Готово' }).click();
-    await page.getByRole('switch').click();
+    await page.getByRole('switch', { name: 'Публичная задача' }).click();
     await page.locator('form').getByRole('button', { name: 'Сохранить' }).click();
 
     await expect(page.getByText('Изменения сохранены')).toBeVisible({ timeout: 30_000 });
@@ -76,7 +73,7 @@ test.describe.serial('задачи', () => {
     await page.goto(`/tasks/${slug}`);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByText('Публичная')).toBeVisible();
-    await expect(page.getByText('Готово')).toBeVisible();
+    await expect(page.getByText('Готово', { exact: true }).first()).toBeVisible();
   });
 
   test('гость видит опубликованную задачу и открывает карточку', async ({ browser }) => {
@@ -97,12 +94,7 @@ test.describe.serial('задачи', () => {
   test('приватная задача не видна гостю', async ({ browser }) => {
     const privateTitle = `Приватная ${String(stamp)}`;
 
-    await page.goto('/tasks/new');
-    await page.getByLabel('Название').fill(privateTitle);
-    await page.getByRole('button', { name: 'Создать задачу' }).click();
-
-    await expect(page).toHaveURL(/\/tasks\/[a-z0-9-]+\/edit/, { timeout: 30_000 });
-    const privateSlug = new URL(page.url()).pathname.split('/')[2] ?? '';
+    const privateSlug = await createTask(page, privateTitle);
 
     const guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();

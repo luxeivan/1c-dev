@@ -335,6 +335,50 @@ async function nextSortOrder(
   return (aggregate._max.sortOrder ?? 0) + 1;
 }
 
+/**
+ * Soft-delete элемента (§4.2). IDEA и EXTRA_DESC удалять нельзя — их правят ревизиями,
+ * иначе нарушается инвариант «один активный элемент».
+ */
+export async function deleteElement(elementId: string, user: ActionUser): Promise<{ id: string }> {
+  const element = await prisma.element.findUnique({
+    where: { id: elementId },
+    select: {
+      id: true,
+      kind: true,
+      deletedAt: true,
+      task: { select: TASK_ACCESS_SELECT },
+    },
+  });
+
+  if (element === null) {
+    throw new AppError('NOT_FOUND', 'Элемент не найден');
+  }
+
+  if (element.deletedAt !== null) {
+    return { id: element.id };
+  }
+
+  if (!canEditTask(user, element.task)) {
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+  }
+
+  if (element.kind === 'IDEA' || element.kind === 'EXTRA_DESC') {
+    throw new AppError('VALIDATION', 'Идею и доп. описание нельзя удалить — измените их');
+  }
+
+  await prisma.element.update({ where: { id: element.id }, data: { deletedAt: new Date() } });
+
+  await writeAuditLog({
+    userId: user.id,
+    entityType: 'Element',
+    entityId: element.id,
+    action: 'DELETE',
+    payload: { taskSlug: element.task.slug, kind: element.kind },
+  });
+
+  return { id: element.id };
+}
+
 export type RevisionItem = {
   id: string;
   revisionNumber: number;

@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { MarkdownView } from '@/components/element/markdown-view';
+import { CommentList } from '@/components/task/comment-list';
+import { CustomFieldEditor } from '@/components/task/custom-field-editor';
+import { LinkManager } from '@/components/task/link-manager';
 import { PublicityTag, TaskStatusTag } from '@/components/task/task-tags';
 import { ELEMENT_KIND_LABELS } from '@/lib/constants';
 import { formatBytes } from '@/lib/utils/files';
@@ -37,6 +40,26 @@ export default async function TaskPage({ params }: PageProps) {
       TEXT_KINDS.includes(element.kind as (typeof TEXT_KINDS)[number]),
   );
   const results = elements.filter((element) => element.kind === 'RESULT');
+
+  const [links, areas, fields, fieldValues, comments, me] = await Promise.all([
+    caller.link.list({ taskSlug: task.slug }),
+    caller.applicationArea.list(),
+    caller.customField.fields(),
+    caller.customField.values({ taskSlug: task.slug }),
+    caller.comment.list({ taskSlug: task.slug }),
+    caller.auth.me(),
+  ]);
+
+  const areaNameById = new Map(areas.map((area) => [area.id, area.name]));
+  const taskAreas = elements
+    .filter((element) => element.kind === 'APP_AREA')
+    .map((element) =>
+      String(
+        (element.latest?.payload as { applicationAreaId?: string } | null)?.applicationAreaId ?? '',
+      ),
+    )
+    .filter((id) => id !== '')
+    .map((id) => areaNameById.get(id) ?? id);
 
   return (
     <section className="page-section">
@@ -141,11 +164,63 @@ export default async function TaskPage({ params }: PageProps) {
         </Card>
       ) : null}
 
+      {taskAreas.length > 0 ? (
+        <Card title="Области применения" style={{ marginTop: 16 }}>
+          <Space size={4} wrap>
+            {taskAreas.map((name) => (
+              <Tag key={name}>{name}</Tag>
+            ))}
+          </Space>
+        </Card>
+      ) : null}
+
+      <div style={{ marginTop: 16 }}>
+        <LinkManager
+          taskSlug={task.slug}
+          links={links.map((link) => ({
+            id: link.id,
+            url: link.url,
+            label: link.label,
+            type: link.type,
+          }))}
+          canEdit={false}
+        />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <CustomFieldEditor
+          taskSlug={task.slug}
+          fields={fields.map((field) => ({
+            id: field.id,
+            name: field.name,
+            type: field.type,
+            options: field.options,
+            isRequired: field.isRequired,
+          }))}
+          values={fieldValues}
+          canEdit={false}
+        />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <CommentList
+          taskSlug={task.slug}
+          comments={comments.map((comment) => ({
+            id: comment.id,
+            body: comment.body,
+            authorName: comment.authorName,
+            createdAt: comment.createdAt.toISOString(),
+            canEdit: comment.canEdit,
+          }))}
+          canComment={me !== null}
+        />
+      </div>
+
       <Alert
         style={{ marginTop: 16 }}
         type="info"
         showIcon
-        message="Файлы результатов — этап 5, ручные версии-релизы и откат — этап 7."
+        message="Ручные версии-релизы и откат — этап 7. Админка справочников — этап 8."
       />
     </section>
   );

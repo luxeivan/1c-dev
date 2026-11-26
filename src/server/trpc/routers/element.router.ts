@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { diffLines } from '@/lib/utils/diff';
 import {
   elementDiffSchema,
@@ -6,6 +8,7 @@ import {
   elementSaveSchema,
 } from '@/lib/validators/element';
 import {
+  deleteElement,
   elementHistory,
   listTaskElements,
   loadRevisionsForDiff,
@@ -33,6 +36,17 @@ export const elementRouter = router({
       throwTrpcError(error);
     }
   }),
+
+  /** Soft-delete элемента (кроме IDEA/EXTRA_DESC). */
+  remove: protectedProcedure
+    .input(z.object({ elementId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await deleteElement(input.elementId, { id: ctx.user.id, role: ctx.user.role });
+      } catch (error) {
+        throwTrpcError(error);
+      }
+    }),
 
   /** История ревизий элемента. */
   history: publicProcedure.input(elementHistorySchema).query(async ({ ctx, input }) => {

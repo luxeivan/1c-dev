@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { TextElementForm } from '@/components/element/text-element-form';
+import { ApplicationAreaPicker } from '@/components/task/application-area-picker';
+import { CustomFieldEditor } from '@/components/task/custom-field-editor';
+import { LinkManager } from '@/components/task/link-manager';
 import { TaskForm } from '@/components/task/task-form';
 import { createServerCaller } from '@/server/trpc/caller';
 
@@ -34,14 +37,27 @@ export default async function EditTaskPage({ params }: PageProps) {
     redirect(`/tasks/${task.slug}`);
   }
 
-  const [categories, tags, elements] = await Promise.all([
+  const [categories, tags, elements, links, areas, fields, fieldValues] = await Promise.all([
     caller.category.list(),
     caller.tag.list(),
     caller.element.list({ taskSlug: task.slug }),
+    caller.link.list({ taskSlug: task.slug }),
+    caller.applicationArea.list(),
+    caller.customField.fields(),
+    caller.customField.values({ taskSlug: task.slug }),
   ]);
 
   const idea = elements.find((element) => element.kind === 'IDEA');
   const extra = elements.find((element) => element.kind === 'EXTRA_DESC');
+  const appAreas = elements
+    .filter((element) => element.kind === 'APP_AREA')
+    .map((element) => ({
+      elementId: element.id,
+      applicationAreaId: String(
+        (element.latest?.payload as { applicationAreaId?: string } | null)?.applicationAreaId ?? '',
+      ),
+    }))
+    .filter((item) => item.applicationAreaId !== '');
 
   return (
     <section className="page-section">
@@ -89,6 +105,41 @@ export default async function EditTaskPage({ params }: PageProps) {
             initialText={extra?.latest?.text ?? ''}
           />
         </Card>
+      </Space>
+
+      <Space direction="vertical" size={16} style={{ width: '100%', marginBottom: 16 }}>
+        <LinkManager
+          taskSlug={task.slug}
+          links={links.map((link) => ({
+            id: link.id,
+            url: link.url,
+            label: link.label,
+            type: link.type,
+          }))}
+          canEdit={task.canEdit}
+        />
+        <ApplicationAreaPicker
+          taskSlug={task.slug}
+          options={areas.map((area) => ({
+            id: area.id,
+            name: area.name,
+            isApproved: area.isApproved,
+          }))}
+          attached={appAreas}
+          canEdit={task.canEdit}
+        />
+        <CustomFieldEditor
+          taskSlug={task.slug}
+          fields={fields.map((field) => ({
+            id: field.id,
+            name: field.name,
+            type: field.type,
+            options: field.options,
+            isRequired: field.isRequired,
+          }))}
+          values={fieldValues}
+          canEdit={task.canEdit}
+        />
       </Space>
 
       <TaskForm

@@ -1,20 +1,31 @@
-import { prisma } from '@/server/db';
-import { publicProcedure, router } from '@/server/trpc/trpc';
+import { z } from 'zod';
+
+import {
+  createApplicationArea,
+  listApplicationAreas,
+} from '@/server/services/applicationArea.service';
+import { throwTrpcError } from '@/server/trpc/errors';
+import { protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
+import { viewerOf } from '@/server/trpc/viewer';
+
+const areaCreateSchema = z.object({ name: z.string().trim().min(2).max(120) });
 
 export const applicationAreaRouter = router({
-  /** Области применения: подтверждённые всем, свои pending — автору (§4.2). */
+  /** Подтверждённые области всем, свои pending — автору (§4.2). */
   list: publicProcedure.query(async ({ ctx }) => {
-    const userId = ctx.session?.user?.id;
+    try {
+      return await listApplicationAreas(viewerOf(ctx.session));
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
 
-    const areas = await prisma.applicationArea.findMany({
-      where:
-        userId === undefined || userId === ''
-          ? { isApproved: true }
-          : { OR: [{ isApproved: true }, { createdById: userId }] },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, slug: true, isApproved: true },
-    });
-
-    return areas;
+  /** Пользователь может предложить свою область — она уйдёт на модерацию. */
+  create: protectedProcedure.input(areaCreateSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await createApplicationArea(input.name, { id: ctx.user.id, role: ctx.user.role });
+    } catch (error) {
+      throwTrpcError(error);
+    }
   }),
 });

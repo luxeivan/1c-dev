@@ -42,12 +42,16 @@ Session / Account / VerificationToken — стандартные таблицы 
    при совпадении существующий файл переиспользуется, `deduplicated: true`); имя на диске
    `<uuid>.<ext>` в `UPLOAD_DIR`, `originalName` — в БД. Лимиты и расширения — из `Setting`
    (`uploads.allowedExtensions`, `uploads.maxSizeMb`) с фолбэком на env/дефолты.
-5. **TaskVersion** — снимок выбранных ревизий (`TaskVersionItem`), неизменяем после публикации
+5. **Справочники**: ссылки с типами `GIT/DEMO/DOC/OTHER` (для `GIT` проверяется домен из
+   `GIT_DOMAIN_WHITELIST`); комментарии — soft-delete, правит автор или админ; кастомные поля —
+   значения приводятся к типу поля (`coerceValue`), пустое значение удаляет строку;
+   `ApplicationArea` — пользовательская область создаётся с `isApproved = false`.
+6. **TaskVersion** — снимок выбранных ревизий (`TaskVersionItem`), неизменяем после публикации
    (`isDraft = false`). `label`/`comment` редактируются только у черновика.
-6. **Task.currentVersionId** — указатель на «актуальную» версию задачи; ставится при создании
+7. **Task.currentVersionId** — указатель на «актуальную» версию задачи; ставится при создании
    версии/откате.
-7. **AuditLog** полиморфен (`entityType`, `entityId`), внешнего ключа на сущность нет.
-8. **Notification** — история toast-уведомлений; email — Phase 2.
+8. **AuditLog** полиморфен (`entityType`, `entityId`), внешнего ключа на сущность нет.
+9. **Notification** — история toast-уведомлений; email — Phase 2.
 
 ## Открытые решения (фиксируются по мере реализации)
 
