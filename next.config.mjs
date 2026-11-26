@@ -4,6 +4,8 @@ const nextConfig = {
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ['antd', '@ant-design/icons'],
+    // pino/pino-pretty используют worker threads — их нельзя бандлить.
+    serverComponentsExternalPackages: ['pino', 'pino-pretty'],
   },
   eslint: {
     dirs: ['src', 'prisma', 'tests'],
