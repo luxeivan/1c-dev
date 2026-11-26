@@ -59,10 +59,11 @@ ssh "${SSH_OPTS[@]}" "$SERVER" "set -e; cd '$TARGET'
 
 echo "==> 6/6 nginx + сертификат для $DOMAIN"
 ssh "${SSH_OPTS[@]}" "$SERVER" "set -e; cd '$TARGET'
-  if [ ! -d /etc/letsencrypt/live/'$DOMAIN' ]; then
+  if ! sudo -n test -d /etc/letsencrypt/live/'$DOMAIN'; then
     sudo -n SRC_DIR='$TARGET' bash scripts/setup-server.sh
   fi
-  if [ -d /etc/letsencrypt/live/'$DOMAIN' ]; then
+  # /etc/letsencrypt закрыт для не-root — проверяем только через sudo.
+  if sudo -n test -d /etc/letsencrypt/live/'$DOMAIN'; then
     sudo -n install -m 644 nginx/'$DOMAIN'.conf /etc/nginx/sites-available/'$DOMAIN'
   else
     sudo -n install -m 644 nginx/'$DOMAIN'.http.conf /etc/nginx/sites-available/'$DOMAIN'
