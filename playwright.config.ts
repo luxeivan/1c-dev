@@ -1,0 +1,42 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const port = Number(process.env.E2E_PORT ?? 3000);
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
+const skipWebServer = process.env.E2E_NO_SERVER === '1';
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI === 'true' ? 1 : 0,
+  reporter: [['list']],
+  use: {
+    baseURL,
+    locale: 'ru-RU',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+  webServer: skipWebServer
+    ? undefined
+    : {
+        command: `pnpm dev -p ${port}`,
+        url: baseURL,
+        reuseExistingServer: true,
+        timeout: 240_000,
+        stdout: 'ignore',
+        stderr: 'pipe',
+        env: {
+          NEXTAUTH_URL: baseURL,
+          NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET ?? 'e2e-secret',
+        },
+      },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
+});
