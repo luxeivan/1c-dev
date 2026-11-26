@@ -8,6 +8,7 @@ import { elementRouter } from '@/server/trpc/routers/element.router';
 import { linkRouter } from '@/server/trpc/routers/link.router';
 import { tagRouter } from '@/server/trpc/routers/tag.router';
 import { taskRouter } from '@/server/trpc/routers/task.router';
+import { versionRouter } from '@/server/trpc/routers/version.router';
 import { router } from '@/server/trpc/trpc';
 
 export const appRouter = router({
@@ -18,6 +19,7 @@ export const appRouter = router({
   link: linkRouter,
   comment: commentRouter,
   customField: customFieldRouter,
+  version: versionRouter,
   tag: tagRouter,
   category: categoryRouter,
   applicationArea: applicationAreaRouter,

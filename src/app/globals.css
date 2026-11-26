@@ -47,16 +47,22 @@ a {
 }
 
 .app-header {
-  align-items: center;
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  gap: 16px;
-  justify-content: space-between;
-  padding: 12px clamp(16px, 5vw, 64px);
   position: sticky;
   top: 0;
   z-index: 10;
+}
+
+.app-header__inner {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: 1600px;
+  padding: 12px clamp(16px, 5vw, 64px);
+  width: 100%;
 }
 
 .app-header__brand {
@@ -82,8 +88,9 @@ a {
 
 .app-main {
   margin: 0 auto;
-  max-width: 1120px;
+  max-width: 1600px;
   padding: clamp(32px, 6vw, 88px) clamp(16px, 5vw, 64px);
+  width: 100%;
 }
 
 .hero__eyebrow {
