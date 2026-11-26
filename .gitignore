@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build
+.next/
+out/
+dist/
+build/
+.turbo/
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# runtime data
+uploads/
+backups/
+*.log
+logs/
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# editor / os
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# misc
+*.tsbuildinfo
+next-env.d.ts
+
+# task prompt (внутренний документ, не часть приложения)
+task.md
