@@ -31,6 +31,12 @@ docker compose -f docker-compose.dev.yml up --build
 Логин админа — `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` из `.env`
 (по умолчанию `admin@example.com` / `change-me-too`).
 
+На проде эти значения сгенерированы при первичной настройке и лежат в `/srv/1c-dev/.env`:
+
+```bash
+ssh -i ~/.ssh/bitrix_deploy werstakoff@192.168.1.65 'grep SEED_ADMIN /srv/1c-dev/.env'
+```
+
 ## Быстрый старт (без Docker)
 
 ```bash
