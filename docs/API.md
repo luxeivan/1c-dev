@@ -9,6 +9,18 @@
 | GET | `/api/health` | `200 { status: "ok", service, version, uptimeSeconds, timestamp }` |
 | GET | `/api/health/db` | `200 { status: "ok", latencyMs }` / `503 { status: "error", error }` |
 
+## Файлы
+
+| Метод | Путь | Назначение |
+| --- | --- | --- |
+| POST | `/api/files/upload` | загрузка файла (`multipart/form-data`: `taskSlug`, `file`), требуется сессия и права на задачу |
+| GET | `/api/files/<attachmentId>` | скачивание с проверкой видимости задачи (§5.1); гость — только для публичных задач |
+
+Проверки при загрузке: расширение из `Setting`/env (`ALLOWED_EXTENSIONS`), размер
+(`MAX_UPLOAD_SIZE_MB`), «magic bytes» для zip/pdf/rar/7z/gz/png/jpg/gif/webp/tar.
+Дедупликация: файл с тем же sha256 в задаче переиспользуется (`deduplicated: true`).
+Имя на диске — `<uuid>.<ext>`, `originalName` — в БД, хранение — `UPLOAD_DIR` (local storage).
+
 ## Auth.js
 
 | Метод | Путь | Назначение |
@@ -64,6 +76,14 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 
 Проверка видимости — как у задачи (§5.1): гость видит ревизии только публичных задач,
 правка (`element.save`) требует прав на редактирование задачи (§5.4).
+
+### `attachment`
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `attachment.list` | public | `{ taskSlug }` | `{ id, originalName, mimeType, size, checksum, uploadedByName, createdAt }[]` |
+
+Загрузка — только через `POST /api/files/upload` (multipart).
 
 ### `tag`, `category`, `applicationArea`
 

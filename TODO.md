@@ -51,11 +51,13 @@
 - [x] Идея и доп. описание — на странице редактирования, промты — `/tasks/[slug]/prompts`
 - [x] Юнит-тесты diff и валидаторов payload (104 unit), e2e-сценарии ревизий (8)
 
-## Этап 5 — Вложения
+## Этап 5 — Вложения ✅ (ветка `feature/05-attachments`)
 
-- [ ] Storage-интерфейс + local-реализация
-- [ ] Загрузка/скачивание через `/api/files/[...path]`, проверка magic bytes
-- [ ] Дедуп по checksum, лимиты размера/расширений из `Setting`
+- [x] Storage-интерфейс + local-реализация (`src/server/storage/local.ts`, защита от path traversal)
+- [x] Загрузка/скачивание через `/api/files/upload` и `/api/files/[...path]`, проверка magic bytes
+- [x] Дедуп по checksum, лимиты размера/расширений из `Setting`/env
+- [x] Страница `/tasks/[slug]/results`: загрузка, дедуп, фиксация файлов в ревизии RESULT
+- [x] Юнит-тесты magic bytes и local storage (112 unit), e2e-сценарии вложений (7)
 
 ## Этап 6 — Ссылки, теги, категории, области, кастомные поля, комментарии
 
