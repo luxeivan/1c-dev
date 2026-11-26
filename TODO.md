@@ -21,15 +21,18 @@
 - [x] `README.md`, `CHANGELOG.md`, `docs/ER.md`
 - [x] Деплой на `werstakoff@192.168.1.65:/srv/1c-dev`
 - [x] HTTPS-сертификат для `1c-dev.luxeivan.ru` + nginx
-- [ ] Решение владельца: whitelist-дополнения (`tsx`, `@ant-design/nextjs-registry`)
+- [x] Решение владельца: whitelist-дополнения (`tsx`, `@ant-design/nextjs-registry`, `@playwright/test`) — одобрены
 
-## Этап 2 — Аутентификация и RBAC
+## Этап 2 — Аутентификация и RBAC ✅ (ветка `feature/02-auth-rbac`)
 
-- [ ] Auth.js Credentials provider (argon2), регистрация/логин/логаут
-- [ ] Rate-limit на `/register`, `/login` (5 попыток/мин/IP)
-- [ ] Роли USER/ADMIN, middleware-гарды, редиректы
-- [ ] `AuditLog` для LOGIN/LOGOUT
-- [ ] Тесты: хеширование, гарды, rate-limit
+- [x] Auth.js Credentials provider (argon2id), регистрация/логин/логаут
+- [x] Rate-limit на `/register`, `/login` (5 попыток/мин/IP)
+- [x] Роли USER/ADMIN, middleware-гарды, редиректы
+- [x] `AuditLog` для LOGIN/LOGOUT (+ CREATE при регистрации)
+- [x] tRPC-каркас: контекст, `protectedProcedure`, `adminProcedure`, роутер `auth`
+- [x] Тесты: хеширование, RBAC-правила, rate-limit, валидаторы, регистрация, tRPC-гарды (67 unit)
+- [x] Playwright smoke (6 сценариев)
+- [x] Деплой на прод и проверка https://1c-dev.luxeivan.ru
 
 ## Этап 3 — Задачи (CRUD) и публичность
 

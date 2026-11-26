@@ -420,8 +420,9 @@ LOG_LEVEL=info
 - [x] **Этап 1 — Скелет и инфраструктура.** Next.js + AntD + темы, strict TS/ESLint, Prisma-схема
   и первая миграция, сид, Docker (prod/dev), nginx, healthcheck, Vitest, deploy на сервер,
   HTTPS для `1c-dev.luxeivan.ru`, favicon + логотип.
-- [ ] **Этап 2 — Аутентификация и RBAC.** Auth.js Credentials + argon2, регистрация/логин,
-  rate-limit, роли USER/ADMIN, гарды, аудит LOGIN/LOGOUT.
+- [x] **Этап 2 — Аутентификация и RBAC.** Auth.js Credentials + argon2id, JWT-сессия,
+  регистрация/логин/выход, rate-limit 5/мин/IP, роли USER/ADMIN, RBAC-правила, tRPC-гарды,
+  аудит LOGIN/LOGOUT, Playwright smoke, деплой на прод.
 - [ ] **Этап 3 — Задачи.** tRPC task-роутер, список с серверной пагинацией/фильтрами,
   создание/редактирование/soft-delete, публичность, публичная read-only часть.
 - [ ] **Этап 4 — Элементы и ревизии.** Сервис ревизий (MAX+1, checksum-дедуп), Markdown-редактор
@@ -441,5 +442,6 @@ LOG_LEVEL=info
 
 | Пакет | Зачем | Статус |
 | --- | --- | --- |
-| `tsx` (devDep) | запуск `prisma/seed.ts` без отдельной компиляции | используется с этапа 1 |
-| `@ant-design/nextjs-registry` (если одобрят) | SSR-инъекция стилей AntD, убирает «вспышку» нестилизованного контента | не добавлен |
+| `tsx` (devDep) | запуск `prisma/seed.ts` без отдельной компиляции | одобрен владельцем (этап 2) |
+| `@ant-design/nextjs-registry` | SSR-инъекция стилей AntD, убирает «вспышку» нестилизованного контента | одобрен и добавлен (этап 2) |
+| `@playwright/test` (devDep) | smoke e2e (AGENTS §9), установлен раньше этапа 10 | одобрен владельцем (этап 2) |
