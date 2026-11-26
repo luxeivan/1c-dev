@@ -3,10 +3,18 @@ import { TRPCError } from '@trpc/server';
 
 import { logger } from '@/lib/logger';
 import { payloadChecksum } from '@/lib/utils/checksum';
-import { payloadSchemaFor, textFromPayload, type ElementSaveInput } from '@/lib/validators/element';
+import {
+  attachmentIdsFrom,
+  payloadSchemaFor,
+  textFromPayload,
+  type ElementSaveInput,
+  type ResultPayload,
+} from '@/lib/validators/element';
 import { prisma } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { canEditTask, canViewTask } from '@/server/middleware/rbac';
+import type { AttachmentInfo } from '@/server/services/attachment.service';
+import { loadAttachmentsByIds } from '@/server/services/attachment.service';
 import { writeAuditLog } from '@/server/services/audit.service';
 import type { ActionUser } from '@/server/services/task.service';
 
@@ -51,6 +59,8 @@ export type ElementListItem = {
   sortOrder: number;
   revisionCount: number;
   canEdit: boolean;
+  /** Файлы результата (только для kind = RESULT). */
+  attachments: AttachmentInfo[];
   latest: {
     id: string;
     revisionNumber: number;
@@ -114,6 +124,7 @@ function toListItem(
   element: Prisma.ElementGetPayload<{ select: typeof ELEMENT_LIST_SELECT }>,
   viewer: ActionUser | null,
   task: TaskAccess,
+  attachments: AttachmentInfo[],
 ): ElementListItem {
   const latest = element.revisions[0] ?? null;
 
@@ -123,6 +134,7 @@ function toListItem(
     sortOrder: element.sortOrder,
     revisionCount: element._count.revisions,
     canEdit: viewer !== null && canEditTask(viewer, task),
+    attachments,
     latest:
       latest === null
         ? null
@@ -153,7 +165,28 @@ export async function listTaskElements(
     select: ELEMENT_LIST_SELECT,
   });
 
-  return elements.map((element) => toListItem(element, viewer, task));
+  const attachmentIds = [
+    ...new Set(
+      elements
+        .filter((element) => element.kind === 'RESULT')
+        .flatMap((element) => attachmentIdsFrom(element.revisions[0]?.payload)),
+    ),
+  ];
+  const attachments = await loadAttachmentsByIds(task.id, attachmentIds);
+  const attachmentsById = new Map(attachments.map((item) => [item.id, item]));
+
+  return elements.map((element) => {
+    const ids = element.kind === 'RESULT' ? attachmentIdsFrom(element.revisions[0]?.payload) : [];
+
+    return toListItem(
+      element,
+      viewer,
+      task,
+      ids
+        .map((id) => attachmentsById.get(id))
+        .filter((item): item is AttachmentInfo => item !== undefined),
+    );
+  });
 }
 
 export type SaveResult = {
@@ -183,6 +216,18 @@ export async function saveElementRevision(
 
   if (!parsed.success) {
     throw new AppError('VALIDATION', parsed.error.issues[0]?.message ?? 'Некорректный payload');
+  }
+
+  if (input.kind === 'RESULT') {
+    const ids = [...new Set((parsed.data as ResultPayload).attachmentIds)];
+
+    if (ids.length > 0) {
+      const attachments = await loadAttachmentsByIds(task.id, ids);
+
+      if (attachments.length !== ids.length) {
+        throw new AppError('VALIDATION', 'Файлы результата не найдены в этой задаче');
+      }
+    }
   }
 
   const payload = parsed.data as Prisma.InputJsonValue;

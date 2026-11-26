@@ -24,7 +24,20 @@ type Bucket = {
   updatedAt: number;
 };
 
-const DEFAULT_OPTIONS: RateLimitOptions = { ...RATE_LIMIT };
+function envPositiveInt(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+}
+
+/**
+ * Дефолты читаются из env (`RATE_LIMIT_ATTEMPTS`, `RATE_LIMIT_WINDOW_MS`) —
+ * в e2e-прогоне лимиты ослабляются, в проде берутся значения из `RATE_LIMIT`.
+ */
+const DEFAULT_OPTIONS: RateLimitOptions = {
+  attempts: envPositiveInt('RATE_LIMIT_ATTEMPTS', RATE_LIMIT.attempts),
+  windowMs: envPositiveInt('RATE_LIMIT_WINDOW_MS', RATE_LIMIT.windowMs),
+};
 
 export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
@@ -74,11 +87,11 @@ export class RateLimiter {
   }
 }
 
-export const LOGIN_RATE_LIMIT: RateLimitOptions = { ...RATE_LIMIT };
-export const REGISTER_RATE_LIMIT: RateLimitOptions = { ...RATE_LIMIT };
+export const LOGIN_RATE_LIMIT: RateLimitOptions = DEFAULT_OPTIONS;
+export const REGISTER_RATE_LIMIT: RateLimitOptions = DEFAULT_OPTIONS;
 
-export const loginRateLimiter = new RateLimiter(LOGIN_RATE_LIMIT);
-export const registerRateLimiter = new RateLimiter(REGISTER_RATE_LIMIT);
+export const loginRateLimiter = new RateLimiter(DEFAULT_OPTIONS);
+export const registerRateLimiter = new RateLimiter(DEFAULT_OPTIONS);
 
 /** IP из заголовков прокси (nginx) или fallback. */
 export function getClientIp(headers: Headers | Record<string, unknown>): string {

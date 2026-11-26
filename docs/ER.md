@@ -38,8 +38,10 @@ Session / Account / VerificationToken — стандартные таблицы 
    `revisionNumber` = MAX+1 внутри транзакции; `checksum` — sha256 канонического JSON payload
    (`stableJson`), при совпадении с последней ревизией новая не создаётся (реализовано на этапе 4).
    Diff ревизий — построчный LCS (`src/lib/utils/diff.ts`), без внешних зависимостей.
-4. **Attachment** дедуплицируется по `checksum` в рамках задачи; имя на диске `uuid.ext`,
-   `originalName` — в БД.
+4. **Attachment** дедуплицируется по `checksum` в рамках задачи (`attachment.service.ts`:
+   при совпадении существующий файл переиспользуется, `deduplicated: true`); имя на диске
+   `<uuid>.<ext>` в `UPLOAD_DIR`, `originalName` — в БД. Лимиты и расширения — из `Setting`
+   (`uploads.allowedExtensions`, `uploads.maxSizeMb`) с фолбэком на env/дефолты.
 5. **TaskVersion** — снимок выбранных ревизий (`TaskVersionItem`), неизменяем после публикации
    (`isDraft = false`). `label`/`comment` редактируются только у черновика.
 6. **Task.currentVersionId** — указатель на «актуальную» версию задачи; ставится при создании

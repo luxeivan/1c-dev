@@ -42,3 +42,6 @@ task.md
 
 # временные файлы
 .tmp/
+
+# e2e uploads
+.uploads-e2e/

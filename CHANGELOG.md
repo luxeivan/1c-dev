@@ -3,6 +3,36 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — по этапам MVP.
 
+## [0.5.0] — 2026-01-03 · Этап 5: вложения
+
+### Added
+
+- `Storage`-интерфейс и локальная реализация (`src/server/storage/local.ts`) с защитой от path
+  traversal; каталог — `UPLOAD_DIR` (Phase 2 — S3 без изменения вызовов).
+- Загрузка `POST /api/files/upload` (multipart: `taskSlug`, `file`) и скачивание
+  `GET /api/files/<attachmentId>` с проверкой видимости задачи (§7.6).
+- Проверки загрузки: расширение и размер из `Setting` (`uploads.allowedExtensions`,
+  `uploads.maxSizeMb`) с фолбэком на env/дефолты, «magic bytes» для zip/pdf/rar/7z/gz/png/jpg/gif/webp/tar.
+- Дедупликация файлов по sha256 в рамках задачи (`deduplicated: true`), запись в `attachments`,
+  аудит `CREATE`.
+- Страница `/tasks/[slug]/results`: загрузка файлов, список с размерами и автором, выбор файлов
+  и фиксация состава в новой ревизии `RESULT` (`payload.attachmentIds`).
+- В карточке задачи — блок «Результаты» со ссылками на скачивание (доступно и гостям публичных задач).
+- tRPC-роутер `attachment.list`; проверка, что `attachmentIds` ревизии принадлежат задаче.
+- Юнит-тесты `magic-bytes`, `storage-local` (112 unit всего), e2e `tests/e2e/attachments.spec.ts`
+  (7 сценариев: загрузка, дедуп, запрет `.exe`, фиксация ревизии, недоступность для гостя
+  приватной задачи, скачивание гостем после публикации).
+
+### Changed
+
+- `element.list` для `RESULT` возвращает метаданные вложений (`attachments[]`).
+- Playwright запускает dev-сервер с `UPLOAD_DIR=./.uploads-e2e` (каталог в `.gitignore`).
+
+### Notes
+
+- Удаление вложений (soft-delete) и антивирус (ClamAV, profile `full`) — позже.
+- Резервное копирование каталога загрузок не автоматизировано (только `pg_dump`).
+
 ## [0.4.0] — 2026-01-03 · Этап 4: элементы и ревизии
 
 ### Added

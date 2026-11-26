@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { MarkdownView } from '@/components/element/markdown-view';
 import { PublicityTag, TaskStatusTag } from '@/components/task/task-tags';
 import { ELEMENT_KIND_LABELS } from '@/lib/constants';
+import { formatBytes } from '@/lib/utils/files';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
@@ -28,10 +29,14 @@ export default async function TaskPage({ params }: PageProps) {
     notFound();
   }
 
-  const texts = task.elements.filter(
+  const elements = await caller.element.list({ taskSlug: task.slug });
+  const texts = elements.filter(
     (element) =>
-      element.text !== null && TEXT_KINDS.includes(element.kind as (typeof TEXT_KINDS)[number]),
+      element.latest?.text !== null &&
+      element.latest?.text !== undefined &&
+      TEXT_KINDS.includes(element.kind as (typeof TEXT_KINDS)[number]),
   );
+  const results = elements.filter((element) => element.kind === 'RESULT');
 
   return (
     <section className="page-section">
@@ -49,6 +54,9 @@ export default async function TaskPage({ params }: PageProps) {
           <Space size={8} wrap>
             <Link href={`/tasks/${task.slug}/prompts`}>
               <Button>Промты</Button>
+            </Link>
+            <Link href={`/tasks/${task.slug}/results`}>
+              <Button>Результаты</Button>
             </Link>
             <Link href={`/tasks/${task.slug}/edit`}>
               <Button icon={<EditOutlined />}>Изменить</Button>
@@ -97,12 +105,41 @@ export default async function TaskPage({ params }: PageProps) {
       ) : (
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
           {texts.map((element) => (
-            <Card key={element.id} title={ELEMENT_KIND_LABELS[element.kind]}>
-              <MarkdownView text={element.text ?? ''} />
+            <Card
+              key={element.id}
+              title={ELEMENT_KIND_LABELS[element.kind]}
+              extra={<span className="text-secondary">ревизий: {element.revisionCount}</span>}
+            >
+              <MarkdownView text={element.latest?.text ?? ''} />
             </Card>
           ))}
         </Space>
       )}
+
+      {results.length > 0 ? (
+        <Card title="Результаты" style={{ marginTop: 16 }}>
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {results.map((result) => (
+              <div key={result.id}>
+                <Space size={8} wrap>
+                  <span className="text-secondary">ревизий: {result.revisionCount}</span>
+                  {result.attachments.length === 0 ? (
+                    <span className="text-secondary">файлы не приложены</span>
+                  ) : null}
+                </Space>
+                <ul>
+                  {result.attachments.map((attachment) => (
+                    <li key={attachment.id}>
+                      <a href={`/api/files/${attachment.id}`}>{attachment.originalName}</a>{' '}
+                      <span className="text-secondary">{formatBytes(attachment.size)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </Space>
+        </Card>
+      ) : null}
 
       <Alert
         style={{ marginTop: 16 }}
