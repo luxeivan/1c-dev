@@ -394,3 +394,22 @@ a {
   flex: 0 0 10px;
   user-select: none;
 }
+
+/* Матрица ролей в админке */
+.role-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.role-list__item {
+  border: 1px solid var(--app-border, rgba(0, 0, 0, 0.08));
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.role-list__head {
+  margin-bottom: 4px;
+}

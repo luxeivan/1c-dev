@@ -1,4 +1,4 @@
-import { Alert, Card, Descriptions, Space } from 'antd';
+import { Alert, Card, Space, Tag } from 'antd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -8,12 +8,16 @@ export const metadata: Metadata = {
 
 const ROLES = [
   {
-    name: 'Пользователь (USER)',
+    name: 'Пользователь',
+    color: 'default',
+    code: 'USER',
     rights:
       'Создаёт и ведёт свои задачи, промты, результаты и версии, комментирует, видит все неудалённые задачи.',
   },
   {
-    name: 'Администратор (ADMIN)',
+    name: 'Администратор',
+    color: 'red',
+    code: 'ADMIN',
     rights:
       'Всё, что USER, плюс: чужие задачи, справочники, пользователи и роли, настройки, аудит, модерация публичности и восстановление удалённых задач.',
   },
@@ -29,13 +33,16 @@ export default function AdminRolesPage() {
       />
 
       <Card title="Матрица ролей">
-        <Descriptions column={1} size="small">
+        <ul className="role-list">
           {ROLES.map((role) => (
-            <Descriptions.Item key={role.name} label={role.name}>
-              {role.rights}
-            </Descriptions.Item>
+            <li key={role.code} className="role-list__item">
+              <div className="role-list__head">
+                <strong>{role.name}</strong> <Tag color={role.color}>{role.code}</Tag>
+              </div>
+              <div className="text-secondary">{role.rights}</div>
+            </li>
           ))}
-        </Descriptions>
+        </ul>
         <Link href="/admin/users">Перейти к пользователям →</Link>
       </Card>
     </Space>
