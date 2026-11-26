@@ -21,11 +21,17 @@ export const taskListSchema = z.object({
   categoryId: id.optional(),
   tagId: id.optional(),
   authorId: id.optional(),
+  search: z.string().trim().max(200, 'Слишком длинный запрос').optional(),
   sort: z.enum(TASK_SORT_FIELDS).default('updatedAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
 });
 
 export type TaskListInput = z.infer<typeof taskListSchema>;
+
+/** Экспорт использует те же фильтры, но без пагинации/сортировки по странице. */
+export const taskExportSchema = taskListSchema.omit({ page: true, pageSize: true });
+
+export type TaskExportInput = z.infer<typeof taskExportSchema>;
 
 export const taskSlugSchema = z.object({
   slug: z
@@ -94,6 +100,7 @@ export function parseTaskListParams(
     categoryId: shape.categoryId.catch(undefined).parse(single('categoryId')),
     tagId: shape.tagId.catch(undefined).parse(single('tagId')),
     authorId: shape.authorId.catch(undefined).parse(single('authorId')),
+    search: shape.search.catch(undefined).parse(single('search')),
     sort: shape.sort.catch('updatedAt').parse(single('sort')),
     order: shape.order.catch('desc').parse(single('order')),
   };

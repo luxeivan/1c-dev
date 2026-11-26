@@ -103,3 +103,16 @@ describe('taskUpdateSchema', () => {
     expect(parsed).toEqual({ slug: 'x-y', isPublic: true });
   });
 });
+
+describe('search в фильтрах списка', () => {
+  it('обрезает пробелы и ограничивает длину', () => {
+    expect(taskListSchema.parse({ search: '  обмен  ' }).search).toBe('обмен');
+    expect(taskListSchema.safeParse({ search: 'x'.repeat(201) }).success).toBe(false);
+  });
+
+  it('parseTaskListParams прокидывает search', () => {
+    expect(parseTaskListParams({ search: 'отчёт' }).search).toBe('отчёт');
+    // Пробелы схема обрезает до пустой строки, а buildTaskWhere такую строку игнорирует.
+    expect(parseTaskListParams({ search: '  ' }).search).toBe('');
+  });
+});

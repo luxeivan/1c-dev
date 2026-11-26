@@ -50,7 +50,7 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 
 | Процедура | Доступ | Вход | Выход |
 | --- | --- | --- | --- |
-| `task.list` | public | `{ page?, pageSize?, status?, publicity?, categoryId?, tagId?, authorId?, sort?, order? }` | `{ items: TaskListItem[], total, page, pageSize }` |
+| `task.list` | public | `{ page?, pageSize?, status?, publicity?, categoryId?, tagId?, authorId?, search?, sort?, order? }` | `{ items: TaskListItem[], total, page, pageSize }` |
 | `task.bySlug` | public | `{ slug }` | `TaskDetail` (то же + `elements[]`), `NOT_FOUND`/`FORBIDDEN` если нет доступа |
 | `task.create` | protected | `{ title, status?, isPublic?, categoryId?, tagIds? }` | `{ slug }` |
 | `task.update` | protected | `{ slug, title?, status?, isPublic?, categoryId?, tagIds? }` | `{ id, slug, status, isPublic }` |
@@ -127,6 +127,15 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 | `attachment.list` | public | `{ taskSlug }` | `{ id, originalName, mimeType, size, checksum, uploadedByName, createdAt }[]` |
 
 Загрузка — только через `POST /api/files/upload` (multipart).
+
+### Экспорт задач
+
+`GET /api/tasks/export?search=&status=&publicity=&categoryId=&tagId=&sort=&order=`
+
+Отдаёт `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (файл
+`tasks-YYYY-MM-DD-HH-mm.xlsx`). Фильтры — те же, что у `task.list` (без `page`/`pageSize`),
+видимость — по §5.1 (гость получает только публичные незавершённые черновики не попадают),
+лимит — 5000 строк.
 
 ### `tag`, `category`, `applicationArea`
 

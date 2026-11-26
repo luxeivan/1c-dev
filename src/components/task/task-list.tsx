@@ -1,11 +1,18 @@
 'use client';
 
-import { EditOutlined, FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Select, Space, Table, Tag, Typography } from 'antd';
+import {
+  DownloadOutlined,
+  EditOutlined,
+  FilterOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
+import { Button, Card, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import dayjs from 'dayjs';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import { PublicityTag, TaskStatusTag } from '@/components/task/task-tags';
 import { TASK_STATUS_LABELS } from '@/lib/constants';
@@ -52,6 +59,10 @@ function buildQuery(filters: TaskListInput): string {
     params.set('tagId', filters.tagId);
   }
 
+  if (filters.search !== undefined && filters.search !== '') {
+    params.set('search', filters.search);
+  }
+
   if (filters.sort !== 'updatedAt') {
     params.set('sort', filters.sort);
   }
@@ -67,6 +78,7 @@ function buildQuery(filters: TaskListInput): string {
 
 export function TaskList({ data, filters, categories, tags, canCreate }: Props) {
   const router = useRouter();
+  const [search, setSearch] = useState(filters.search ?? '');
 
   const navigate = (patch: Partial<TaskListInput>): void => {
     const next: TaskListInput = { ...filters, page: 1, ...patch };
@@ -74,11 +86,29 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
     router.push(buildQuery(next));
   };
 
+  // Debounce 300 мс (§6): поиск уходит в URL, оттуда — в серверный запрос.
+  useEffect(() => {
+    const current = filters.search ?? '';
+
+    if (search === current) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      router.push(buildQuery({ ...filters, page: 1, search: search === '' ? undefined : search }));
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search, filters, router]);
+
+  const exportUrl = `/api/tasks/export${buildQuery({ ...filters, page: 1 }).replace('/tasks', '')}`;
+
   const hasFilters =
     filters.status !== undefined ||
     filters.publicity !== 'all' ||
     filters.categoryId !== undefined ||
-    filters.tagId !== undefined;
+    filters.tagId !== undefined ||
+    (filters.search !== undefined && filters.search !== '');
 
   const columns: TableProps<TaskListItem>['columns'] = [
     {
@@ -202,6 +232,15 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
       <Card size="small" className="task-filters">
         <Space size={12} wrap>
           <FilterOutlined />
+          <Input.Search
+            id="task-search"
+            placeholder="Поиск по названию, идее, описанию"
+            allowClear
+            style={{ minWidth: 320 }}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onSearch={(value) => setSearch(value)}
+          />
           <Select
             id="status-filter"
             className="task-filter-status"
@@ -247,9 +286,15 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
           <Button
             icon={<ReloadOutlined />}
             disabled={!hasFilters}
-            onClick={() => router.push('/tasks')}
+            onClick={() => {
+              setSearch('');
+              router.push('/tasks');
+            }}
           >
             Сбросить
+          </Button>
+          <Button icon={<DownloadOutlined />} href={exportUrl} download>
+            Экспорт в Excel
           </Button>
           {canCreate ? (
             <Link href="/tasks/new">
