@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { MarkdownView } from '@/components/element/markdown-view';
 import { PublicityTag, TaskStatusTag } from '@/components/task/task-tags';
 import { ELEMENT_KIND_LABELS } from '@/lib/constants';
 import { createServerCaller } from '@/server/trpc/caller';
@@ -45,9 +46,14 @@ export default async function TaskPage({ params }: PageProps) {
           <span className="text-secondary">/{task.slug}</span>
         </div>
         {task.canEdit ? (
-          <Link href={`/tasks/${task.slug}/edit`}>
-            <Button icon={<EditOutlined />}>Изменить</Button>
-          </Link>
+          <Space size={8} wrap>
+            <Link href={`/tasks/${task.slug}/prompts`}>
+              <Button>Промты</Button>
+            </Link>
+            <Link href={`/tasks/${task.slug}/edit`}>
+              <Button icon={<EditOutlined />}>Изменить</Button>
+            </Link>
+          </Space>
         ) : null}
       </div>
 
@@ -86,13 +92,13 @@ export default async function TaskPage({ params }: PageProps) {
 
       {texts.length === 0 ? (
         <Card>
-          <Empty description="Содержимое задачи появится на этапе 4 (идея, промты, результаты)" />
+          <Empty description="Идея, промты и результаты пока не заполнены" />
         </Card>
       ) : (
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
           {texts.map((element) => (
             <Card key={element.id} title={ELEMENT_KIND_LABELS[element.kind]}>
-              <div className="markdown-plain">{element.text}</div>
+              <MarkdownView text={element.text ?? ''} />
             </Card>
           ))}
         </Space>
@@ -102,7 +108,7 @@ export default async function TaskPage({ params }: PageProps) {
         style={{ marginTop: 16 }}
         type="info"
         showIcon
-        message="Ревизии, diff, файлы результатов и версии — этапы 4, 5 и 7."
+        message="Файлы результатов — этап 5, ручные версии-релизы и откат — этап 7."
       />
     </section>
   );

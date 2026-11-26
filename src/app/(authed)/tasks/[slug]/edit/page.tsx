@@ -1,9 +1,10 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Alert, Button } from 'antd';
+import { Alert, Button, Card, Space } from 'antd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { TextElementForm } from '@/components/element/text-element-form';
 import { TaskForm } from '@/components/task/task-form';
 import { createServerCaller } from '@/server/trpc/caller';
 
@@ -33,7 +34,14 @@ export default async function EditTaskPage({ params }: PageProps) {
     redirect(`/tasks/${task.slug}`);
   }
 
-  const [categories, tags] = await Promise.all([caller.category.list(), caller.tag.list()]);
+  const [categories, tags, elements] = await Promise.all([
+    caller.category.list(),
+    caller.tag.list(),
+    caller.element.list({ taskSlug: task.slug }),
+  ]);
+
+  const idea = elements.find((element) => element.kind === 'IDEA');
+  const extra = elements.find((element) => element.kind === 'EXTRA_DESC');
 
   return (
     <section className="page-section">
@@ -55,6 +63,33 @@ export default async function EditTaskPage({ params }: PageProps) {
         style={{ marginBottom: 16 }}
         message="Публичная задача видна гостям, если статус не «Черновик»."
       />
+
+      <Space direction="vertical" size={16} style={{ width: '100%', marginBottom: 16 }}>
+        <Card
+          title="Идея (ТЗ)"
+          extra={
+            <Link href={`/tasks/${task.slug}/prompts`}>
+              <Button type="link" style={{ paddingInline: 0 }}>
+                Промты и ревизии
+              </Button>
+            </Link>
+          }
+        >
+          <TextElementForm
+            taskSlug={task.slug}
+            kind="IDEA"
+            initialText={idea?.latest?.text ?? ''}
+          />
+        </Card>
+
+        <Card title="Дополнительное описание">
+          <TextElementForm
+            taskSlug={task.slug}
+            kind="EXTRA_DESC"
+            initialText={extra?.latest?.text ?? ''}
+          />
+        </Card>
+      </Space>
 
       <TaskForm
         mode="edit"
