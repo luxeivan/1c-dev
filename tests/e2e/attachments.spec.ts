@@ -3,6 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { createTask } from './helpers';
+
 /**
  * Этап 5: вложения — загрузка, дедупликация, фиксация в ревизии RESULT, скачивание гостем.
  */
@@ -40,12 +42,7 @@ test.describe.serial('вложения', () => {
     await page.getByRole('button', { name: 'Создать аккаунт' }).click();
     await expect(page).toHaveURL(/\/profile/, { timeout: 60_000 });
 
-    await page.goto('/tasks/new');
-    await page.getByLabel('Название').fill(taskTitle);
-    await page.getByRole('button', { name: 'Создать задачу' }).click();
-    await expect(page).toHaveURL(/\/tasks\/[a-z0-9-]+\/edit/, { timeout: 30_000 });
-
-    slug = new URL(page.url()).pathname.split('/')[2] ?? '';
+    slug = await createTask(page, taskTitle);
   });
 
   test('файл загружается и попадает в список', async () => {
@@ -114,7 +111,7 @@ test.describe.serial('вложения', () => {
 
   test('гость скачивает результат опубликованной задачи', async () => {
     await page.goto(`/tasks/${slug}/edit`);
-    await page.getByRole('switch').click();
+    await page.getByRole('switch', { name: 'Публичная задача' }).click();
     await page
       .locator('.ant-form-item')
       .filter({ hasText: 'Статус' })
