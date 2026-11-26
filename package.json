@@ -2,6 +2,7 @@
   "name": "1c-dev-catalog",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.34.9",
   "description": "Каталог 1С-разработок, созданных ИИ-агентом",
   "engines": {
     "node": ">=20"

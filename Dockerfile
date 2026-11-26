@@ -1,7 +1,7 @@
 # Prod-образ: multi-stage, Node 20 LTS + pnpm.
 FROM node:20-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
-RUN corepack enable && corepack prepare pnpm@9 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 WORKDIR /app
 
 # --- зависимости ---
