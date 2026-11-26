@@ -31,6 +31,14 @@
 - Скрипты: `deploy.sh`, `setup-server.sh`, `backup-db.sh`, `merge-to-main.sh`.
 - README, `docs/ER.md`, `docs/dev-quickstart.md`, план этапов в AGENTS.md.
 
+### Deployed
+
+- Прод: https://1c-dev.luxeivan.ru (`/srv/1c-dev`, compose-проект `1c-dev`, web `127.0.0.1:3600`,
+  БД `127.0.0.1:5435`), сертификат Let's Encrypt выпущен 26.11.2026 (до 24.02.2027).
+- Миграции применены, сид выполнен: 1 админ, 3 категории, 3 тега, 5 областей, 1 демо-задача (3 ревизии).
+- Проверено: `http → 301`, `https → 200`, `/api/health` и `/api/health/db` — 200,
+  остальные сайты сервера (portal, contactcenter, analyzecrm, banana, constructorai, werstakoff) — 200.
+
 ### Notes
 
 - Добавлена зависимость `tsx` (devDependency) для запуска `prisma/seed.ts` — требуется одобрение владельца.
