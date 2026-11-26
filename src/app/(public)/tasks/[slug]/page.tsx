@@ -1,5 +1,5 @@
 import { EditOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Empty, Space, Tag } from 'antd';
+import { Button, Card, Descriptions, Empty, Space, Tag } from 'antd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -80,9 +80,6 @@ export default async function TaskPage({ params }: PageProps) {
             </Link>
             <Link href={`/tasks/${task.slug}/results`}>
               <Button>Результаты</Button>
-            </Link>
-            <Link href={`/tasks/${task.slug}/versions`}>
-              <Button>Версии</Button>
             </Link>
             <Link href={`/tasks/${task.slug}/edit`}>
               <Button icon={<EditOutlined />}>Изменить</Button>
@@ -219,12 +216,11 @@ export default async function TaskPage({ params }: PageProps) {
         />
       </div>
 
-      <Alert
-        style={{ marginTop: 16 }}
-        type="info"
-        showIcon
-        message="Ручные версии-релизы и откат — этап 7. Админка справочников — этап 8."
-      />
+      <div style={{ marginTop: 16 }}>
+        <Link href={`/tasks/${task.slug}/versions`}>
+          <Button>{task.canEdit ? 'Версии' : 'История версий'}</Button>
+        </Link>
+      </div>
     </section>
   );
 }

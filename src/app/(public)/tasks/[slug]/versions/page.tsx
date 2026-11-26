@@ -2,7 +2,7 @@ import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Alert, Button } from 'antd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 
 import { VersionManager } from '@/components/version/version-manager';
 import { createServerCaller } from '@/server/trpc/caller';
@@ -15,11 +15,6 @@ type PageProps = { params: { slug: string } };
 
 export default async function TaskVersionsPage({ params }: PageProps) {
   const caller = await createServerCaller();
-  const me = await caller.auth.me();
-
-  if (me === null) {
-    redirect(`/login?callbackUrl=/tasks/${params.slug}/versions`);
-  }
 
   let task: Awaited<ReturnType<typeof caller.task.bySlug>>;
 
@@ -54,6 +49,15 @@ export default async function TaskVersionsPage({ params }: PageProps) {
         style={{ marginBottom: 16 }}
         message="Версия — снимок выбранных ревизий. Опубликованная версия неизменяема, откат создаёт новые ревизии."
       />
+
+      {task.canEdit ? null : (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Режим просмотра: создание версий и откат доступны автору задачи и администратору."
+        />
+      )}
 
       <VersionManager
         taskSlug={task.slug}

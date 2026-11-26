@@ -94,9 +94,12 @@
 - [x] Экспорт в Excel (`exceljs`) с учётом фильтров и правил видимости
 - [x] Юнит-тесты поиска/экспортной схемы (160 unit), e2e-сценарии поиска и экспорта (5)
 
-## Этап 10 — E2E, CI и прод
+## Этап 10 — E2E, CI и прод ✅ (ветка `feature/10-e2e-ci-prod`)
 
-- [ ] Playwright smoke-сценарий (регистрация → задача → промт → файл → версия → публикация → гость)
-- [ ] GitHub Actions (lint, test, build образа)
-- [ ] HTTPS/certbot-автообновление, бэкапы, мониторинг
-- [ ] Финальные приёмочные сценарии §14
+- [x] Playwright: 58 сценариев, включая приёмочный `acceptance.spec.ts` (§14 п.1–2)
+- [x] GitHub Actions: `quality` (lint/typecheck/unit), `e2e` (Postgres + prod-сборка), `docker`
+- [x] Playwright в CI на prod-сборке (`pnpm start`), быстрее и без флейков dev-режима
+- [x] HTTPS: `certbot renew --dry-run` — success, автообновление + deploy-hook nginx
+- [x] Бэкапы: ежедневный дамп контейнером, ручной `scripts/backup-db.sh`, проверка `pg_restore -l`
+- [x] Гостевой просмотр версий публичной задачи (read-only)
+- [x] Финальные приёмочные сценарии §14 (п.1–3 и 4 — через админку, п.5 — прод-стек)
