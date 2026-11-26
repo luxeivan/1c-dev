@@ -69,7 +69,7 @@ test.describe.serial('задачи', () => {
       .click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'Готово' }).click();
     await page.getByRole('switch').click();
-    await page.getByRole('button', { name: 'Сохранить' }).click();
+    await page.locator('form').getByRole('button', { name: 'Сохранить' }).click();
 
     await expect(page.getByText('Изменения сохранены')).toBeVisible({ timeout: 30_000 });
 

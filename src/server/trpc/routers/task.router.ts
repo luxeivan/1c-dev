@@ -1,5 +1,3 @@
-import type { Session } from 'next-auth';
-
 import {
   taskCreateSchema,
   taskDeleteSchema,
@@ -14,7 +12,6 @@ import {
   TASK_LIST_SELECT,
   toTaskListItem,
 } from '@/server/services/task.mapper';
-import type { ActionUser } from '@/server/services/task.service';
 import {
   createTask,
   getTaskForViewer,
@@ -25,16 +22,7 @@ import {
 } from '@/server/services/task.service';
 import { throwTrpcError } from '@/server/trpc/errors';
 import { adminProcedure, protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
-
-function viewerOf(session: Session | null): ActionUser | null {
-  const user = session?.user;
-
-  if (user === undefined || user.id === '') {
-    return null;
-  }
-
-  return { id: user.id, role: user.role };
-}
+import { viewerOf } from '@/server/trpc/viewer';
 
 export const taskRouter = router({
   /** Список задач с серверной пагинацией, сортировкой и фильтрами (§5.1, §6). */

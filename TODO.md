@@ -43,11 +43,13 @@
 - [x] Категория у задачи (`Task.categoryId`, миграция `20260103000000_task_category`)
 - [x] Юнит-тесты валидаторов и построителей where/orderBy, e2e-сценарии задач (7)
 
-## Этап 4 — Элементы и ревизии
+## Этап 4 — Элементы и ревизии ✅ (ветка `feature/04-elements`)
 
-- [ ] Element/ElementRevision сервис (нумерация MAX+1, checksum-сравнение)
-- [ ] Markdown-редактор с предпросмотром (react-markdown + remark-gfm + rehype-sanitize)
-- [ ] История ревизий, diff
+- [x] Element/ElementRevision сервис (нумерация MAX+1, checksum-сравнение)
+- [x] Markdown-редактор с предпросмотром (react-markdown + remark-gfm + rehype-sanitize)
+- [x] История ревизий, diff (построчный LCS, `src/lib/utils/diff.ts`)
+- [x] Идея и доп. описание — на странице редактирования, промты — `/tasks/[slug]/prompts`
+- [x] Юнит-тесты diff и валидаторов payload (104 unit), e2e-сценарии ревизий (8)
 
 ## Этап 5 — Вложения
 

@@ -48,6 +48,23 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 `TaskListItem`: `id, slug, title, status, isPublic, categoryId, categoryName, authorName, tags[], elementCount, createdAt, updatedAt, canEdit`.
 Смена публичности другим пользователем (админ) пишет `AuditLog` (`PUBLISH`/`UNPUBLISH`) и `Notification` автору.
 
+### `element`
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `element.list` | public | `{ taskSlug }` | `ElementListItem[]` (последняя ревизия + `revisionCount`) |
+| `element.save` | protected | `{ taskSlug, kind, elementId?, payload, comment? }` | `{ elementId, revisionId, revisionNumber, changed }` |
+| `element.history` | public | `{ elementId }` | `{ elementId, kind, revisions[] }` (новые → старые) |
+| `element.diff` | public | `{ elementId, from, to }` | `{ from, to, lines[], summary }` |
+
+`payload` по виду элемента: `IDEA`/`PROMPT`/`EXTRA_DESC` — `{ text }` (Markdown), `RESULT` —
+`{ attachmentIds: string[] }`, `APP_AREA` — `{ applicationAreaId }`. Если payload не изменился
+(sha256 канонического JSON совпал с последней ревизией), новая ревизия не создаётся —
+`changed: false`. Нумерация ревизий — MAX+1 в транзакции. Diff — построчный LCS.
+
+Проверка видимости — как у задачи (§5.1): гость видит ревизии только публичных задач,
+правка (`element.save`) требует прав на редактирование задачи (§5.4).
+
 ### `tag`, `category`, `applicationArea`
 
 | Процедура | Доступ | Выход |
