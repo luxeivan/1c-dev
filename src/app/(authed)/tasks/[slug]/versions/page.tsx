@@ -1,0 +1,83 @@
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Alert, Button } from 'antd';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+
+import { VersionManager } from '@/components/version/version-manager';
+import { createServerCaller } from '@/server/trpc/caller';
+
+export const metadata: Metadata = {
+  title: 'Версии задачи',
+};
+
+type PageProps = { params: { slug: string } };
+
+export default async function TaskVersionsPage({ params }: PageProps) {
+  const caller = await createServerCaller();
+  const me = await caller.auth.me();
+
+  if (me === null) {
+    redirect(`/login?callbackUrl=/tasks/${params.slug}/versions`);
+  }
+
+  let task: Awaited<ReturnType<typeof caller.task.bySlug>>;
+
+  try {
+    task = await caller.task.bySlug({ slug: params.slug });
+  } catch {
+    notFound();
+  }
+
+  const [versions, elements] = await Promise.all([
+    caller.version.list({ taskSlug: task.slug }),
+    caller.element.list({ taskSlug: task.slug }),
+  ]);
+
+  return (
+    <section className="page-section">
+      <div className="page-section__head">
+        <div>
+          <Link href={`/tasks/${task.slug}`}>
+            <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
+              К задаче
+            </Button>
+          </Link>
+          <h1 className="page-section__title">Версии</h1>
+          <p className="page-section__hint">{task.title}</p>
+        </div>
+      </div>
+
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="Версия — снимок выбранных ревизий. Опубликованная версия неизменяема, откат создаёт новые ревизии."
+      />
+
+      <VersionManager
+        taskSlug={task.slug}
+        canEdit={task.canEdit}
+        versions={versions.map((version) => ({
+          id: version.id,
+          versionNumber: version.versionNumber,
+          label: version.label,
+          comment: version.comment,
+          isDraft: version.isDraft,
+          isCurrent: version.isCurrent,
+          authorName: version.authorName,
+          createdAt: version.createdAt.toISOString(),
+          itemCount: version.itemCount,
+        }))}
+        elements={elements
+          .filter((element) => element.latest !== null)
+          .map((element) => ({
+            id: element.id,
+            kind: element.kind,
+            latestRevision: element.latest?.revisionNumber ?? 1,
+            revisionCount: element.revisionCount,
+          }))}
+      />
+    </section>
+  );
+}

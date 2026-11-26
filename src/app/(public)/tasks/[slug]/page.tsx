@@ -81,6 +81,9 @@ export default async function TaskPage({ params }: PageProps) {
             <Link href={`/tasks/${task.slug}/results`}>
               <Button>Результаты</Button>
             </Link>
+            <Link href={`/tasks/${task.slug}/versions`}>
+              <Button>Версии</Button>
+            </Link>
             <Link href={`/tasks/${task.slug}/edit`}>
               <Button icon={<EditOutlined />}>Изменить</Button>
             </Link>
