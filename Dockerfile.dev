@@ -1,7 +1,7 @@
 # Dev-образ: hot-reload Next.js.
 FROM node:20-alpine
 RUN apk add --no-cache libc6-compat openssl
-RUN corepack enable && corepack prepare pnpm@9 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 WORKDIR /app
 
 ENV NEXT_TELEMETRY_DISABLED=1
