@@ -1,5 +1,7 @@
+import { AntdRegistry } from '@ant-design/nextjs-registry';
 import type { Metadata, Viewport } from 'next';
 
+import { AppProviders } from '@/components/providers/app-providers';
 import { AppThemeProvider } from '@/components/theme/app-theme-provider';
 import { AppHeader } from '@/components/ui/app-header';
 
@@ -33,10 +35,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <AppThemeProvider>
-          <AppHeader />
-          <main className="app-main">{children}</main>
-        </AppThemeProvider>
+        <AntdRegistry>
+          <AppThemeProvider>
+            <AppProviders>
+              <AppHeader />
+              <main className="app-main">{children}</main>
+            </AppProviders>
+          </AppThemeProvider>
+        </AntdRegistry>
       </body>
     </html>
   );

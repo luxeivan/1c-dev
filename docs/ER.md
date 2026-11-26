@@ -53,6 +53,7 @@ Session / Account / VerificationToken — стандартные таблицы 
 | Хранение файлов | local volume (`Storage { put, get, delete, exists }`), Phase 2 — S3 | 5 |
 | Инвариант «один IDEA/EXTRA_DESC» | проверка в сервисе + транзакция; БД-констрейнт невозможен без частичного индекса — при необходимости добавим в миграции | 4 |
 | Каскады | элементы/ревизии/ссылки/теги/версии — `onDelete: Cascade` от Task; `currentVersionId` — `SetNull` | 1 |
+| Сессия Auth.js | `strategy: 'jwt'` (Credentials-провайдер) — adapter Prisma не подключён; таблицы `Session`/`Account`/`VerificationToken` ждут OAuth/магических ссылок | 2 |
 
 ## Миграции
 

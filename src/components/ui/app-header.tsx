@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { AppLogo } from '@/components/ui/app-logo';
+import { UserMenu } from '@/components/ui/user-menu';
 
 export function AppHeader() {
   return (
@@ -16,6 +17,7 @@ export function AppHeader() {
       </Link>
       <div className="app-header__actions">
         <ThemeToggle />
+        <UserMenu />
       </div>
     </header>
   );

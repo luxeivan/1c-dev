@@ -3,6 +3,36 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — по этапам MVP.
 
+## [0.2.0] — 2026-01-02 · Этап 2: аутентификация и RBAC
+
+### Added
+
+- Auth.js (`next-auth` v4) с Credentials-провайдером и **JWT-сессией** (7 дней); роль и id в токене.
+- Хеширование паролей argon2id (`src/server/auth/password.ts`, memoryCost 19456, timeCost 2).
+- Открытая регистрация (`auth.register`), вход/выход, страницы `/login`, `/register`, `/profile`.
+- Rate-limit 5 попыток/мин на IP для входа и регистрации (in-memory token bucket, `src/lib/security/rate-limit.ts`).
+- RBAC-правила §5.4 (`src/server/middleware/rbac.ts`) + гарды tRPC (`protectedProcedure`, `adminProcedure`).
+- tRPC v11: роутер `auth` (`me`, `register`, `sessionInfo`), контекст с сессией/IP/логгером,
+  обработчик `/api/trpc/[trpc]`, React Query-провайдер, tRPC-клиент.
+- `AuditLog` для `LOGIN` / `LOGOUT` / `CREATE` (регистрация).
+- Middleware-защита `/profile` и `/admin/*`.
+- UI: меню пользователя в шапке (аватар, роль, профиль, выход), формы входа/регистрации с валидацией Zod.
+- `@ant-design/nextjs-registry` — SSR-инъекция стилей AntD (одобрено владельцем).
+- Playwright: 6 smoke-тестов (гостевой редирект, регистрация, выход, неверный/верный пароль, темы).
+- Zod-схемы `registerSchema` / `loginSchema` / `changePasswordSchema`, `docs/API.md`.
+
+### Changed
+
+- `optimizePackageImports` для `antd` отключён: ломал compound-компоненты (`Descriptions.Item`).
+- `Context.session` типизирован как `Session | null` (корректная типизация next-auth).
+
+### Notes
+
+- Adapter Prisma **не подключён**: Credentials-провайдер работает только с JWT-сессиями.
+  Таблицы `Session`/`Account`/`VerificationToken` оставлены в схеме под будущий OAuth/магические ссылки.
+- Миграций на этапе не было: схема БД не менялась.
+- `tsx`, `@playwright/test`, `@ant-design/nextjs-registry` — одобрены владельцем.
+
 ## [0.1.0] — 2026-01-01 · Этап 1: скелет проекта и инфраструктура
 
 ### Added

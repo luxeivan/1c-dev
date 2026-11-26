@@ -5,7 +5,7 @@
 
 **Стек:** Next.js 14 (App Router) · TypeScript strict · Ant Design 5 · Prisma + PostgreSQL 16 · Auth.js · Zustand + TanStack Query · Vitest · Docker.
 
-Текущий статус: **этап 1 — скелет проекта и инфраструктура** (см. `TODO.md`).
+Текущий статус: **этап 2 — аутентификация и RBAC** (см. `TODO.md`).
 
 | Стенд | Адрес | Каталог на сервере |
 | --- | --- | --- |
@@ -60,6 +60,28 @@ pnpm dev
 | `pnpm test:e2e` | Playwright (появится на этапе 10) |
 | `pnpm prisma:migrate` | `prisma migrate deploy` + `generate` |
 | `pnpm prisma:seed` | Сид данных |
+
+## Аутентификация
+
+- Открытая регистрация по email + пароль, пароль хешируется **argon2id**.
+- Сессия — JWT (7 дней), роль хранится в токене (`USER` / `ADMIN`).
+- Rate-limit: 5 попыток/мин на IP для входа и регистрации (in-memory token bucket).
+- `LOGIN` / `LOGOUT` / `CREATE` пишутся в `AuditLog`.
+- Защищённые разделы (`/profile`, `/admin/*`) прикрыты middleware + серверной проверкой сессии.
+- Все проверки доступа — в `src/server/middleware/rbac.ts` (чистые функции, покрыты тестами).
+
+Админ создаётся сидом (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`), роль меняется в БД до этапа 8.
+
+## E2E
+
+```bash
+pnpm exec playwright install chromium   # один раз
+docker compose -f docker-compose.dev.yml up -d db
+pnpm prisma:migrate && pnpm prisma:seed
+pnpm test:e2e                           # поднимет next dev на E2E_PORT (по умолчанию 3000)
+```
+
+Свой адрес приложения — `E2E_BASE_URL=http://host:port E2E_NO_SERVER=1 pnpm test:e2e`.
 
 ## Healthcheck
 
