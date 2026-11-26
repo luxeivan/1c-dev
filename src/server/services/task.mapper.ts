@@ -45,6 +45,26 @@ export function buildTaskWhere(viewer: Viewer, filters: TaskListInput): Prisma.T
     where.authorId = filters.authorId;
   }
 
+  const search = filters.search?.trim();
+
+  if (search !== undefined && search !== '') {
+    // ILIKE по названию и тексту активных IDEA/EXTRA_DESC (§6, этап 9).
+    where.OR = [
+      { title: { contains: search, mode: 'insensitive' } },
+      {
+        elements: {
+          some: {
+            deletedAt: null,
+            kind: { in: ['IDEA', 'EXTRA_DESC', 'PROMPT'] },
+            revisions: {
+              some: { payload: { path: ['text'], string_contains: search } },
+            },
+          },
+        },
+      },
+    ];
+  }
+
   return where;
 }
 

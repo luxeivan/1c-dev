@@ -1,12 +1,14 @@
 import type { Prisma } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
 
+import { TASK_STATUS_LABELS } from '@/lib/constants';
 import { slugify, uniqueSlug } from '@/lib/utils/slug';
-import type { TaskCreateInput, TaskUpdateInput } from '@/lib/validators/task';
+import type { TaskCreateInput, TaskListInput, TaskUpdateInput } from '@/lib/validators/task';
 import { prisma } from '@/server/db';
 import { AppError } from '@/server/errors';
 import { canEditTask, canViewTask, isAdmin } from '@/server/middleware/rbac';
 import { writeAuditLog } from '@/server/services/audit.service';
+import { buildTaskOrderBy, buildTaskWhere } from '@/server/services/task.mapper';
 
 export type ActionUser = { id: string; role: 'USER' | 'ADMIN' };
 
@@ -290,3 +292,82 @@ export async function restoreTask(slug: string, user: ActionUser) {
 }
 
 export { payloadText };
+
+/** Строка экспорта (§6, §5.1): те же фильтры и видимость, что у списка. */
+export type TaskExportRow = {
+  title: string;
+  status: string;
+  isPublic: boolean;
+  authorName: string;
+  categoryName: string;
+  tags: string;
+  idea: string;
+  extraDesc: string;
+  elementsCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  url: string;
+};
+
+const TASK_EXPORT_SELECT = {
+  title: true,
+  status: true,
+  isPublic: true,
+  slug: true,
+  createdAt: true,
+  updatedAt: true,
+  author: { select: { name: true } },
+  category: { select: { name: true } },
+  tags: { select: { tag: { select: { name: true } } } },
+  _count: { select: { elements: true } },
+  elements: {
+    where: { deletedAt: null, kind: { in: ['IDEA', 'EXTRA_DESC'] } },
+    select: {
+      kind: true,
+      revisions: {
+        orderBy: { revisionNumber: 'desc' },
+        take: 1,
+        select: { payload: true },
+      },
+    },
+  },
+} satisfies Prisma.TaskSelect;
+
+/** Данные для Excel-экспорта (лимит 5000 строк — защита от гигантских выгрузок). */
+export async function listTasksForExport(
+  viewer: { id: string; role: 'USER' | 'ADMIN' } | null,
+  filters: TaskListInput,
+  baseUrl: string,
+): Promise<TaskExportRow[]> {
+  const rows = await prisma.task.findMany({
+    where: buildTaskWhere(viewer, filters),
+    orderBy: buildTaskOrderBy(filters.sort, filters.order),
+    take: 5000,
+    select: TASK_EXPORT_SELECT,
+  });
+
+  return rows.map((row) => {
+    const textOf = (kind: 'IDEA' | 'EXTRA_DESC'): string => {
+      const element = row.elements.find((item) => item.kind === kind);
+
+      return element === undefined
+        ? ''
+        : (payloadText(element.revisions[0]?.payload ?? null) ?? '');
+    };
+
+    return {
+      title: row.title,
+      status: TASK_STATUS_LABELS[row.status],
+      isPublic: row.isPublic,
+      authorName: row.author.name,
+      categoryName: row.category?.name ?? '',
+      tags: row.tags.map((item) => item.tag.name).join(', '),
+      idea: textOf('IDEA'),
+      extraDesc: textOf('EXTRA_DESC'),
+      elementsCount: row._count.elements,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      url: `${baseUrl}/tasks/${row.slug}`,
+    };
+  });
+}

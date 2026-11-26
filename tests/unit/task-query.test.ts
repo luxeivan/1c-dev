@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { taskListSchema } from '@/lib/validators/task';
+import { taskExportSchema, taskListSchema } from '@/lib/validators/task';
 import { buildTaskOrderBy, buildTaskWhere } from '@/server/services/task.mapper';
 
 const guest = null;
@@ -58,6 +58,47 @@ describe('buildTaskWhere — фильтры', () => {
     expect(buildTaskWhere(user, taskListSchema.parse({ publicity: 'public' }))).toMatchObject({
       isPublic: true,
     });
+  });
+});
+
+describe('buildTaskWhere — поиск (этап 9)', () => {
+  it('ищет по названию и тексту активных элементов', () => {
+    const where = buildTaskWhere(user, taskListSchema.parse({ search: '  обмен  ' }));
+
+    expect(where).toMatchObject({ deletedAt: null });
+    expect(where.OR).toEqual([
+      { title: { contains: 'обмен', mode: 'insensitive' } },
+      {
+        elements: {
+          some: {
+            deletedAt: null,
+            kind: { in: ['IDEA', 'EXTRA_DESC', 'PROMPT'] },
+            revisions: { some: { payload: { path: ['text'], string_contains: 'обмен' } } },
+          },
+        },
+      },
+    ]);
+  });
+
+  it('пустая строка поиска не добавляет OR', () => {
+    expect(buildTaskWhere(user, taskListSchema.parse({ search: '   ' })).OR).toBeUndefined();
+  });
+
+  it('поиск складывается с фильтрами видимости гостя', () => {
+    const where = buildTaskWhere(guest, taskListSchema.parse({ search: 'отчёт' }));
+
+    expect(where).toMatchObject({ isPublic: true, status: { not: 'DRAFT' }, deletedAt: null });
+    expect(where.OR).toHaveLength(2);
+  });
+});
+
+describe('taskExportSchema', () => {
+  it('не содержит пагинации, но сохраняет фильтры', () => {
+    const parsed = taskExportSchema.parse({ status: 'DONE', search: 'отчёт' });
+
+    expect(parsed).toMatchObject({ status: 'DONE', search: 'отчёт', publicity: 'all' });
+    expect('page' in parsed).toBe(false);
+    expect('pageSize' in parsed).toBe(false);
   });
 });
 
