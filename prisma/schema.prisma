@@ -1,0 +1,457 @@
+// Схема БД «Каталог 1С-разработок».
+// Принципы: модели — PascalCase, поля — camelCase, таблицы/колонки в БД — snake_case через @@map/@map.
+// Все изменения — только через новые миграции (правка существующих запрещена).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enum
+// ---------------------------------------------------------------------------
+
+enum Role {
+  USER
+  ADMIN
+
+  @@map("role")
+}
+
+enum TaskStatus {
+  DRAFT
+  IN_PROGRESS
+  DONE
+  ARCHIVED
+
+  @@map("task_status")
+}
+
+enum ElementKind {
+  IDEA
+  PROMPT
+  RESULT
+  EXTRA_DESC
+  APP_AREA
+
+  @@map("element_kind")
+}
+
+enum LinkType {
+  GIT
+  DEMO
+  DOC
+  OTHER
+
+  @@map("link_type")
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  BOOLEAN
+
+  @@map("custom_field_type")
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  RESTORE
+  LOGIN
+  LOGOUT
+  PUBLISH
+  UNPUBLISH
+  VERSION_CREATE
+  VERSION_ROLLBACK
+
+  @@map("audit_action")
+}
+
+// ---------------------------------------------------------------------------
+// Пользователи и Auth.js
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(USER)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  tasks            Task[]            @relation("TaskAuthor")
+  elementRevisions ElementRevision[]
+  taskVersions     TaskVersion[]
+  comments         Comment[]
+  applicationAreas ApplicationArea[]
+  attachments      Attachment[]
+  auditLogs        AuditLog[]
+  notifications    Notification[]
+  sessions         Session[]
+  accounts         Account[]
+
+  @@index([role])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+// Стандартные таблицы Auth.js (Prisma adapter).
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Задачи и элементы
+// ---------------------------------------------------------------------------
+
+model Task {
+  id               String     @id @default(cuid())
+  slug             String     @unique
+  title            String
+  status           TaskStatus @default(DRAFT)
+  isPublic         Boolean    @default(false)
+  authorId         String
+  currentVersionId String?    @unique
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
+
+  author         User         @relation("TaskAuthor", fields: [authorId], references: [id])
+  currentVersion TaskVersion? @relation("TaskCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+
+  elements          Element[]
+  attachments       Attachment[]
+  links             Link[]
+  tags              TaskTag[]
+  customFieldValues CustomFieldValue[]
+  comments          Comment[]
+  versions          TaskVersion[]      @relation("TaskVersionList")
+
+  @@index([authorId])
+  @@index([status])
+  @@index([isPublic])
+  @@index([deletedAt])
+  @@index([isPublic, deletedAt, status])
+  @@map("tasks")
+}
+
+model Element {
+  id        String      @id @default(cuid())
+  taskId    String
+  kind      ElementKind
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  deletedAt DateTime?
+
+  task         Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  revisions    ElementRevision[]
+  versionItems TaskVersionItem[]
+
+  @@index([taskId, kind])
+  @@index([deletedAt])
+  @@map("elements")
+}
+
+model ElementRevision {
+  id             String   @id @default(cuid())
+  elementId      String
+  revisionNumber Int
+  payload        Json
+  checksum       String
+  comment        String?
+  authorId       String
+  createdAt      DateTime @default(now())
+
+  element      Element           @relation(fields: [elementId], references: [id], onDelete: Cascade)
+  author       User              @relation(fields: [authorId], references: [id])
+  versionItems TaskVersionItem[]
+
+  @@unique([elementId, revisionNumber])
+  @@index([elementId, createdAt])
+  @@index([authorId])
+  @@index([checksum])
+  @@map("element_revisions")
+}
+
+model Attachment {
+  id           String    @id @default(cuid())
+  taskId       String
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  checksum     String
+  storagePath  String
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@index([taskId])
+  @@index([taskId, checksum])
+  @@index([checksum])
+  @@map("attachments")
+}
+
+model Link {
+  id        String   @id @default(cuid())
+  taskId    String
+  url       String
+  label     String?
+  type      LinkType @default(OTHER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("links")
+}
+
+// ---------------------------------------------------------------------------
+// Справочники
+// ---------------------------------------------------------------------------
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  tasks TaskTag[]
+
+  @@map("tags")
+}
+
+model TaskTag {
+  taskId String
+  tagId  String
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([tagId])
+  @@map("task_tags")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  parentId  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model ApplicationArea {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  isApproved  Boolean  @default(false)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([isApproved])
+  @@index([createdById])
+  @@map("application_areas")
+}
+
+// ---------------------------------------------------------------------------
+// Комментарии и кастомные поля
+// ---------------------------------------------------------------------------
+
+model Comment {
+  id        String    @id @default(cuid())
+  taskId    String
+  authorId  String
+  body      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model CustomField {
+  id         String          @id @default(cuid())
+  name       String
+  slug       String          @unique
+  type       CustomFieldType
+  options    Json?
+  isRequired Boolean         @default(false)
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+
+  values CustomFieldValue[]
+
+  @@map("custom_fields")
+}
+
+model CustomFieldValue {
+  id            String   @id @default(cuid())
+  customFieldId String
+  taskId        String
+  value         Json
+  updatedAt     DateTime @updatedAt
+
+  customField CustomField @relation(fields: [customFieldId], references: [id], onDelete: Cascade)
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([customFieldId, taskId])
+  @@index([taskId])
+  @@map("custom_field_values")
+}
+
+// ---------------------------------------------------------------------------
+// Версии (ручные релизы)
+// ---------------------------------------------------------------------------
+
+model TaskVersion {
+  id            String   @id @default(cuid())
+  taskId        String
+  versionNumber Int
+  label         String?
+  comment       String?
+  authorId      String
+  createdAt     DateTime @default(now())
+  isDraft       Boolean  @default(false)
+
+  task   Task @relation("TaskVersionList", fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  items          TaskVersionItem[]
+  currentForTask Task?             @relation("TaskCurrentVersion")
+
+  @@unique([taskId, versionNumber])
+  @@index([taskId, createdAt])
+  @@map("task_versions")
+}
+
+model TaskVersionItem {
+  taskVersionId     String
+  elementId         String
+  elementRevisionId String
+
+  taskVersion     TaskVersion     @relation(fields: [taskVersionId], references: [id], onDelete: Cascade)
+  element         Element         @relation(fields: [elementId], references: [id], onDelete: Cascade)
+  elementRevision ElementRevision @relation(fields: [elementRevisionId], references: [id], onDelete: Cascade)
+
+  @@id([taskVersionId, elementId])
+  @@index([elementRevisionId])
+  @@map("task_version_items")
+}
+
+// ---------------------------------------------------------------------------
+// Аудит, настройки, уведомления
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  userId     String?
+  entityType String
+  entityId   String
+  action     AuditAction
+  payload    Json?
+  ip         String?
+  createdAt  DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  payload   Json
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
