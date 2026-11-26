@@ -28,13 +28,16 @@ Session / Account / VerificationToken — стандартные таблицы 
 
 1. **Task** — центральная сущность. Удаление — soft (`deletedAt`), восстановление — админ.
 2. **Элементы**: ровно один активный `IDEA`, ровно один `EXTRA_DESC`, любое количество
-   `PROMPT` / `RESULT` / `APP_AREA`. Инвариант обеспечивается сервисным слоем (этап 4).
+   `PROMPT` / `RESULT` / `APP_AREA`. Инвариант обеспечивается сервисным слоем
+   (`element.service.ts`: при сохранении `IDEA`/`EXTRA_DESC` элемент переиспользуется,
+   остальные виды создают новый элемент, если не передан `elementId`).
 3. **ElementRevision** — единственный источник содержимого и неизменяем после создания:
    - `IDEA` / `PROMPT` / `EXTRA_DESC`: `payload.text` (Markdown);
    - `RESULT`: `payload.attachmentIds: string[]`;
    - `APP_AREA`: `payload.applicationAreaId: string`.
-   `revisionNumber` = MAX+1 внутри транзакции; `checksum` — sha256 канонического JSON payload,
-   при совпадении с последней ревизией новая не создаётся (этап 4).
+   `revisionNumber` = MAX+1 внутри транзакции; `checksum` — sha256 канонического JSON payload
+   (`stableJson`), при совпадении с последней ревизией новая не создаётся (реализовано на этапе 4).
+   Diff ревизий — построчный LCS (`src/lib/utils/diff.ts`), без внешних зависимостей.
 4. **Attachment** дедуплицируется по `checksum` в рамках задачи; имя на диске `uuid.ext`,
    `originalName` — в БД.
 5. **TaskVersion** — снимок выбранных ревизий (`TaskVersionItem`), неизменяем после публикации
@@ -51,7 +54,7 @@ Session / Account / VerificationToken — стандартные таблицы 
 | Откат версии: перезапись или новые ревизии | новые ревизии на основе снимка; `currentVersionId = v.id` | 7 |
 | Diff attachments | список «добавлены/удалены/изменены по checksum» | 7 |
 | Хранение файлов | local volume (`Storage { put, get, delete, exists }`), Phase 2 — S3 | 5 |
-| Инвариант «один IDEA/EXTRA_DESC» | проверка в сервисе + транзакция; БД-констрейнт невозможен без частичного индекса — при необходимости добавим в миграции | 4 |
+| Инвариант «один IDEA/EXTRA_DESC» | реализовано в сервисе (`element.service.ts`): при сохранении IDEA/EXTRA_DESC ищется активный элемент задачи; частичный уникальный индекс в БД не заводили | 4 ✅ |
 | Каскады | элементы/ревизии/ссылки/теги/версии — `onDelete: Cascade` от Task; `currentVersionId` — `SetNull` | 1 |
 | Сессия Auth.js | `strategy: 'jwt'` (Credentials-провайдер) — adapter Prisma не подключён; таблицы `Session`/`Account`/`VerificationToken` ждут OAuth/магических ссылок | 2 |
 
