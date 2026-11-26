@@ -3,6 +3,43 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — по этапам MVP.
 
+## [0.3.0] — 2026-01-03 · Этап 3: задачи (CRUD) и публичность
+
+### Added
+
+- tRPC-роутеры `task` (`list`, `bySlug`, `create`, `update`, `remove`, `restore`),
+  `tag.list`, `category.list`, `applicationArea.list`; серверный caller для RSC (`src/server/trpc/caller.ts`).
+- Список задач `/tasks`: AntD Table с серверной пагинацией, сортировкой
+  (`updatedAt`, `createdAt`, `title`, `status`) и фильтрами (статус, публичность, категория, тег, автор);
+  состояние фильтров синхронизировано с query-строкой, есть сброс фильтров.
+- Страницы `/tasks/[slug]` (карточка), `/tasks/new`, `/tasks/[slug]/edit`; ссылка «Задачи» в шапке.
+- Создание/редактирование задач (название, статус, публичность, категория, теги), soft-delete
+  с подтверждением, восстановление — только для админа (`task.restore`).
+- Видимость по §5.1 (`buildTaskWhere`): гость — только `isPublic && status != DRAFT && deletedAt IS NULL`,
+  `USER` — все неудалённые, `ADMIN` — всё. Права на правку — через `canEditTask` (§5.4).
+- Смена публичности: `AuditLog` (`PUBLISH`/`UNPUBLISH`) + `Notification` автору, если менял не он.
+- Генерация уникального slug из названия, Zod-схемы `taskCreateSchema`/`taskUpdateSchema`/`taskListSchema`,
+  `parseTaskListParams` (некорректные query-параметры отбрасываются по одному, не ломая остальные фильтры).
+- Миграция `20260103000000_task_category`: `tasks.category_id` + индекс + FK `ON DELETE SET NULL`.
+- Юнит-тесты `task-validators`, `task-query` (86 unit всего), e2e `tests/e2e/tasks.spec.ts` (7 сценариев:
+  гостевой список, регистрация, создание, публикация, гостевой просмотр, приватность, фильтр по статусу).
+
+### Changed
+
+- `Task` получил связь с `Category` (§4.2, у категории — обратная связь `tasks`).
+- Демо-задача в `prisma/seed.ts` привязывается к категории «Обработки».
+- `TaskListItem` дополнен `categoryId`, `canEdit`; карточка `task.bySlug` возвращает элементы с последней ревизией.
+
+### Fixed
+
+- `Typography.Text` в серверном компоненте падал в рантайме (`Could not find the module ... antd/es/index.js@__barrel_optimize__`)
+  — заменён на `<span class="text-secondary">`.
+
+### Notes
+
+- Элементы задачи (идея/промты/результаты) пока только отображаются: создание и история ревизий — этап 4.
+- Полнотекстовый поиск (ILIKE с debounce) — этап 9, экспорт в Excel — тоже.
+
 ## [0.2.0] — 2026-01-02 · Этап 2: аутентификация и RBAC
 
 ### Added
