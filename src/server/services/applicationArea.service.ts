@@ -75,3 +75,52 @@ export async function createApplicationArea(
 
   return toInfo(area);
 }
+
+export type AdminApplicationAreaInfo = ApplicationAreaInfo & {
+  createdById: string;
+  createdAt: Date;
+};
+
+/** Все области (включая pending) — для админки. */
+export async function listAreasForAdmin(): Promise<AdminApplicationAreaInfo[]> {
+  const areas = await prisma.applicationArea.findMany({
+    orderBy: [{ isApproved: 'asc' }, { name: 'asc' }],
+  });
+
+  return areas.map((area) => ({
+    id: area.id,
+    name: area.name,
+    slug: area.slug,
+    isApproved: area.isApproved,
+    createdAt: area.createdAt,
+    createdById: area.createdById,
+  }));
+}
+
+/** Подтверждение/отклонение пользовательской области (§5.4). */
+export async function reviewApplicationArea(
+  id: string,
+  isApproved: boolean,
+  actor: ActionUser,
+): Promise<ApplicationAreaInfo> {
+  const area = await prisma.applicationArea.findUnique({ where: { id } });
+
+  if (area === null) {
+    throw new AppError('NOT_FOUND', 'Область применения не найдена');
+  }
+
+  const updated = await prisma.applicationArea.update({
+    where: { id },
+    data: { isApproved },
+  });
+
+  await writeAuditLog({
+    userId: actor.id,
+    entityType: 'ApplicationArea',
+    entityId: updated.id,
+    action: isApproved ? 'PUBLISH' : 'UNPUBLISH',
+    payload: { name: updated.name, isApproved },
+  });
+
+  return toInfo(updated);
+}

@@ -1,5 +1,6 @@
 import { DEFAULT_ALLOWED_EXTENSIONS, DEFAULT_MAX_UPLOAD_SIZE_MB } from '@/lib/constants';
 import { prisma } from '@/server/db';
+import { writeAuditLog } from '@/server/services/audit.service';
 
 export type UploadSettings = {
   allowedExtensions: string[];
@@ -50,4 +51,38 @@ export async function getUploadSettings(): Promise<UploadSettings> {
           ? maxFromEnv
           : DEFAULT_MAX_UPLOAD_SIZE_MB,
   };
+}
+
+/** Полные настройки загрузок для админки. */
+export async function readSettings(): Promise<UploadSettings> {
+  return getUploadSettings();
+}
+
+/** Сохранение настроек загрузок в `Setting` (§5.4). */
+export async function saveUploadSettings(
+  input: UploadSettings,
+  actor: { id: string },
+): Promise<UploadSettings> {
+  await prisma.$transaction([
+    prisma.setting.upsert({
+      where: { key: KEY_MAX_SIZE },
+      create: { key: KEY_MAX_SIZE, value: input.maxUploadSizeMb },
+      update: { value: input.maxUploadSizeMb },
+    }),
+    prisma.setting.upsert({
+      where: { key: KEY_EXTENSIONS },
+      create: { key: KEY_EXTENSIONS, value: input.allowedExtensions },
+      update: { value: input.allowedExtensions },
+    }),
+  ]);
+
+  await writeAuditLog({
+    userId: actor.id,
+    entityType: 'Setting',
+    entityId: 'uploads',
+    action: 'UPDATE',
+    payload: { maxUploadSizeMb: input.maxUploadSizeMb, allowedExtensions: input.allowedExtensions },
+  });
+
+  return getUploadSettings();
 }

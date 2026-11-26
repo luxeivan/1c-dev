@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { AppLogo } from '@/components/ui/app-logo';
+import { NotificationBell } from '@/components/ui/notification-bell';
 import { UserMenu } from '@/components/ui/user-menu';
 
 export function AppHeader() {
@@ -23,6 +24,7 @@ export function AppHeader() {
         </nav>
         <div className="app-header__actions">
           <ThemeToggle />
+          <NotificationBell />
           <UserMenu />
         </div>
       </div>

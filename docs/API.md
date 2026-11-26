@@ -136,6 +136,37 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 | `category.list` | public | `{ id, name, slug }[]` |
 | `applicationArea.list` | public | `{ id, name, slug, isApproved }[]` (гостю — только approved) |
 
+### Админка (этап 8, только `ADMIN`)
+
+| Процедура | Вход | Выход |
+| --- | --- | --- |
+| `user.list` | `{ page?, pageSize?, search?, role?, state?: 'all'\|'active'\|'inactive'\|'deleted' }` | `{ items: { id, name, email, role, isActive, taskCount, createdAt, deletedAt }[], total }` |
+| `user.setRole` | `{ userId, role: 'USER'\|'ADMIN' }` | `{ id, role }` (нельзя снять роль с себя и с последнего админа) |
+| `user.setActive` | `{ userId, isActive }` | `{ id, isActive }` (нельзя заблокировать себя) |
+| `task.adminList` | `{ page?, pageSize?, deleted?: 'all'\|'only'\|'none', search? }` | `{ items: [...], total }` — включая soft-deleted |
+| `category.adminList` | — | `{ id, name, slug, parentId, sortOrder, taskCount }[]` |
+| `category.save` | `{ id?, name, parentId?, sortOrder? }` | `{ id, name, slug }` |
+| `category.remove` | `{ id }` | `{ id }` (у задач категория становится пустой) |
+| `tag.adminList` | — | `{ id, name, slug, taskCount }[]` |
+| `tag.save` | `{ id?, name }` | `{ id, name, slug }` |
+| `tag.remove` | `{ id }` | `{ id }` (снимается с задач) |
+| `applicationArea.adminList` | — | `{ id, name, slug, isApproved, createdById, createdAt }[]` |
+| `applicationArea.review` | `{ id, isApproved }` | `{ id, isApproved }` |
+| `customField.save` | `{ id?, name, type, options?, isRequired?, sortOrder? }` | поле целиком |
+| `customField.remove` | `{ id }` | `{ id }` (значения у задач удаляются) |
+| `setting.get` | — | `{ maxUploadSizeMb, allowedExtensions }` |
+| `setting.save` | `{ maxUploadSizeMb, allowedExtensions }` | `{ maxUploadSizeMb, allowedExtensions }` |
+| `audit.list` | `{ page?, pageSize?, entityType?, action?, userId? }` | `{ items: { id, userName, userEmail, entityType, entityId, action, payload, ip, createdAt }[], total }` |
+| `audit.entityTypes` | — | `string[]` |
+
+### Уведомления и пароль
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `notification.list` | protected | — | `{ items: { id, kind, payload, isRead, createdAt }[], unread }` |
+| `notification.markRead` | protected | `{ ids?: string[] }` | `{ updated }` (без `ids` — все) |
+| `auth.changePassword` | protected | `{ currentPassword, newPassword, confirmPassword }` | `{ ok: true }` |
+
 Коды ошибок tRPC: `UNAUTHORIZED` (нет сессии), `FORBIDDEN` (роль), `CONFLICT` (email занят),
 `TOO_MANY_REQUESTS` (rate-limit), `BAD_REQUEST` (валидация Zod).
 

@@ -1,9 +1,10 @@
 import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { Card, Descriptions, Tag } from 'antd';
+import { Card, Descriptions, Space, Tag } from 'antd';
 import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 
 import { LogoutButton } from '@/components/auth/logout-button';
+import { PasswordForm } from '@/components/auth/password-form';
 import { ROLE_LABELS } from '@/lib/constants';
 import { authOptions } from '@/server/auth/options';
 
@@ -28,30 +29,34 @@ export default async function ProfilePage() {
         <LogoutButton icon={<LogoutOutlined />} />
       </div>
 
-      <Card>
-        <Descriptions
-          column={1}
-          styles={{ label: { width: 180 } }}
-          items={[
-            { key: 'name', label: 'Имя', children: user.name ?? '—' },
-            { key: 'email', label: 'Email', children: user.email ?? '—' },
-            {
-              key: 'role',
-              label: 'Роль',
-              children: (
-                <Tag color={user.role === 'ADMIN' ? 'red' : 'default'}>
-                  {ROLE_LABELS[user.role]}
-                </Tag>
-              ),
-            },
-            { key: 'id', label: 'ID', children: user.id },
-          ]}
-        />
-      </Card>
+      <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Card>
+          <Descriptions
+            column={1}
+            styles={{ label: { width: 180 } }}
+            items={[
+              { key: 'name', label: 'Имя', children: user.name ?? '—' },
+              { key: 'email', label: 'Email', children: user.email ?? '—' },
+              {
+                key: 'role',
+                label: 'Роль',
+                children: (
+                  <Tag color={user.role === 'ADMIN' ? 'red' : 'default'}>
+                    {ROLE_LABELS[user.role]}
+                  </Tag>
+                ),
+              },
+              { key: 'id', label: 'ID', children: user.id },
+            ]}
+          />
+        </Card>
 
-      <p className="page-section__hint">
-        Управление задачами и публикация появятся на следующих этапах.
-      </p>
+        <PasswordForm />
+
+        <p className="page-section__hint">
+          Задачи создаются в разделе «Задачи», версии и публикация — в карточке задачи.
+        </p>
+      </Space>
     </section>
   );
 }
