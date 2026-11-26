@@ -57,7 +57,7 @@ pnpm dev
 | `pnpm lint` | ESLint (strict, `no-console`, `import/order`) |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm test` | Vitest (unit) |
-| `pnpm test:e2e` | Playwright (появится на этапе 10) |
+| `pnpm test:e2e` | Playwright: smoke + приёмочный сценарий §14 |
 | `pnpm prisma:migrate` | `prisma migrate deploy` + `generate` |
 | `pnpm prisma:seed` | Сид данных |
 
@@ -70,7 +70,8 @@ pnpm dev
 - Защищённые разделы (`/profile`, `/admin/*`) прикрыты middleware + серверной проверкой сессии.
 - Все проверки доступа — в `src/server/middleware/rbac.ts` (чистые функции, покрыты тестами).
 
-Админ создаётся сидом (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`), роль меняется в БД до этапа 8.
+Админ создаётся сидом (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`); дальше роли назначаются
+в админке `/admin/users` (защита от снятия последнего админа и от самоблокировки).
 
 ## E2E
 
@@ -78,10 +79,62 @@ pnpm dev
 pnpm exec playwright install chromium   # один раз
 docker compose -f docker-compose.dev.yml up -d db
 pnpm prisma:migrate && pnpm prisma:seed
-pnpm test:e2e                           # поднимет next dev на E2E_PORT (по умолчанию 3000)
+
+E2E_PORT=3012 pnpm test:e2e             # dev-сервер на 3012 (3000 обычно занят чужими сайтами)
+```
+
+Наборы: `auth`, `tasks`, `elements`, `attachments`, `extras`, `versions`, `admin`,
+`search-export` и финальный `acceptance` (полный сценарий AGENTS §14: регистрация → задача →
+идея → промт → файл → версия → публикация → выход → гостевой просмотр и скачивание).
+
+Prod-режим (как в CI, работает быстрее за счёт отсутствия hydration-флейков dev-сервера):
+
+```bash
+pnpm build
+CI=true E2E_PORT=3012 pnpm test:e2e     # Playwright сам поднимет `pnpm start`
 ```
 
 Свой адрес приложения — `E2E_BASE_URL=http://host:port E2E_NO_SERVER=1 pnpm test:e2e`.
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml`, три джоба:
+
+1. **quality** — `pnpm lint`, `pnpm typecheck`, `pnpm test` (unit) на Node 20.
+2. **e2e** — Postgres 16 как service, `prisma migrate deploy` + seed, `pnpm build`,
+   Playwright в prod-режиме; при падении артефакт `test-results/`.
+3. **docker** — `docker build` prod-образа (проверка, что Dockerfile жив).
+
+Remote не настроен (AGENTS §8), workflow готов к подключению репозитория.
+
+## Резервные копии
+
+```bash
+./scripts/backup-db.sh                    # локально → ./backups/db-<stamp>.dump
+./scripts/backup-db.sh --remote           # на сервере → /srv/1c-dev/backups/
+```
+
+Формат — `pg_dump -F c` (custom, gzip). На проде дамп делает контейнер `backup`
+(раз в сутки, каталог `/srv/1c-dev/backups`).
+
+Восстановление:
+
+```bash
+# на сервере
+docker compose exec -T db pg_restore -U app -d app --clean --if-exists < backups/db-<stamp>.dump
+```
+
+Проверка целостности дампа: `docker compose exec -T db pg_restore -l <dump>` (список объектов).
+
+## Сертификат HTTPS
+
+Let's Encrypt для `1c-dev.luxeivan.ru` (ECDSA, автопродление через `/etc/cron.d/certbot`,
+deploy-hook `reload-nginx.sh`). Проверка:
+
+```bash
+sudo certbot renew --dry-run | grep 1c-dev      # «Simulating renewal … (success)»
+sudo certbot certificates | grep -A3 1c-dev     # Expiry Date
+```
 
 ## Healthcheck
 

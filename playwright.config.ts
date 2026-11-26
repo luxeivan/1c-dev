@@ -22,7 +22,11 @@ export default defineConfig({
   webServer: skipWebServer
     ? undefined
     : {
-        command: `pnpm dev -p ${port}`,
+        // В CI гоняем production-сборку (без hydration-флейков dev-режима).
+        command:
+          process.env.CI === 'true'
+            ? `pnpm start -p ${String(port)}`
+            : `pnpm dev -p ${String(port)}`,
         url: baseURL,
         reuseExistingServer: true,
         timeout: 240_000,

@@ -27,7 +27,8 @@ test.describe.serial('задачи', () => {
   });
 
   test('гость видит публичные задачи каталога', async () => {
-    await page.goto('/tasks');
+    // Демо-задача может уехать на другую страницу списка — ищем её поиском.
+    await page.goto('/tasks?search=%D0%94%D0%B5%D0%BC%D0%BE');
 
     await expect(page.getByRole('heading', { name: 'Задачи' })).toBeVisible();
     await expect(page.getByText('Демо: загрузка файлов через ИИ-агента')).toBeVisible();
