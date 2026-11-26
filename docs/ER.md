@@ -57,8 +57,8 @@ Session / Account / VerificationToken — стандартные таблицы 
 
 | Вопрос | Решение | Этап |
 | --- | --- | --- |
-| Откат версии: перезапись или новые ревизии | новые ревизии на основе снимка; `currentVersionId = v.id` | 7 |
-| Diff attachments | список «добавлены/удалены/изменены по checksum» | 7 |
+| Откат версии: перезапись или новые ревизии | новые ревизии на основе снимка (с checksum из снимка), `currentVersionId = v.id`, soft-deleted элементы восстанавливаются | 7 ✅ |
+| Diff версий | по элементам: added/removed/changed/unchanged; тексты — построчный diff, `RESULT` — состав файлов, `APP_AREA` — id области (`src/lib/utils/version-diff.ts`) | 7 ✅ |
 | Хранение файлов | local volume (`Storage { put, get, delete, exists }`), Phase 2 — S3 | 5 |
 | Инвариант «один IDEA/EXTRA_DESC» | реализовано в сервисе (`element.service.ts`): при сохранении IDEA/EXTRA_DESC ищется активный элемент задачи; частичный уникальный индекс в БД не заводили | 4 ✅ |
 | Каскады | элементы/ревизии/ссылки/теги/версии — `onDelete: Cascade` от Task; `currentVersionId` — `SetNull` | 1 |

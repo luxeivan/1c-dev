@@ -97,6 +97,21 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 `SELECT` (значение из `options`), `BOOLEAN`. Пустое значение удаляет запись,
 обязательное поле пустым быть не может.
 
+### `version`
+
+| Процедура | Доступ | Вход | Выход |
+| --- | --- | --- | --- |
+| `version.list` | public | `{ taskSlug }` | `{ id, versionNumber, label, isDraft, isCurrent, authorName, itemCount }[]` |
+| `version.byId` | public | `{ versionId }` | версия + `items[]` (элемент, ревизия, payload, автор) |
+| `version.create` | protected | `{ taskSlug, label?, comment?, isDraft, items: [{ elementId, revisionNumber }] }` | `VersionDetail` |
+| `version.update` | protected | `{ versionId, label?, comment?, items? }` | только черновик |
+| `version.publish` | protected | `{ versionId }` | черновик → опубликована, `Task.currentVersionId` |
+| `version.rollback` | protected | `{ versionId }` | создаёт новые ревизии из снимка, `{ createdRevisions }` |
+| `version.diff` | public | `{ fromVersionId, toVersionId }` | `{ from, to, entries: added/removed/changed/unchanged }` |
+
+`items` валидируются: элемент и его ревизия должны принадлежать задаче. Опубликованная версия
+неизменяема; откат допускается только для опубликованной версии и не перезаписывает историю.
+
 ### `applicationArea` / `element.remove`
 
 | Процедура | Доступ | Вход | Выход |
