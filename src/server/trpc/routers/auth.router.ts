@@ -1,10 +1,11 @@
 import { TRPCError } from '@trpc/server';
 
 import { registerRateLimiter } from '@/lib/security/rate-limit';
-import { registerSchema } from '@/lib/validators/auth';
+import { passwordChangeSchema, registerSchema } from '@/lib/validators/auth';
 import { isAppError } from '@/server/errors';
 import { writeAuditLog } from '@/server/services/audit.service';
-import { registerUser } from '@/server/services/user.service';
+import { changePassword, registerUser } from '@/server/services/user.service';
+import { throwTrpcError } from '@/server/trpc/errors';
 import { protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
 
 export const authRouter = router({
@@ -58,6 +59,17 @@ export const authRouter = router({
       throw error;
     }
   }),
+
+  /** Смена собственного пароля. */
+  changePassword: protectedProcedure
+    .input(passwordChangeSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await changePassword(ctx.user.id, input.currentPassword, input.newPassword);
+      } catch (error) {
+        throwTrpcError(error);
+      }
+    }),
 
   /** Проверка, что сессия жива и роль пришла из токена. */
   sessionInfo: protectedProcedure.query(({ ctx }) => ({

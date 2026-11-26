@@ -1,6 +1,12 @@
 'use client';
 
-import { DeleteOutlined, SendOutlined } from '@ant-design/icons';
+import {
+  CheckOutlined,
+  CloseOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  SendOutlined,
+} from '@ant-design/icons';
 import { App as AntApp, Button, Card, Empty, Input, Space, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
@@ -28,9 +34,12 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
   const [body, setBody] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
 
   const createMutation = trpc.comment.create.useMutation();
   const removeMutation = trpc.comment.remove.useMutation();
+  const updateMutation = trpc.comment.update.useMutation();
 
   const onSend = async (): Promise<void> => {
     try {
@@ -40,6 +49,18 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
       router.refresh();
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Не удалось добавить комментарий');
+    }
+  };
+
+  const onSave = async (id: string): Promise<void> => {
+    try {
+      await updateMutation.mutateAsync({ id, body: draft.trim() });
+      setEditingId(null);
+      setDraft('');
+      message.success('Комментарий обновлён');
+      router.refresh();
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Не удалось обновить комментарий');
     }
   };
 
@@ -67,17 +88,60 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
                   {dayjs(comment.createdAt).format('DD.MM.YYYY HH:mm')}
                 </Typography.Text>
                 {comment.canEdit ? (
-                  <Button
-                    size="small"
-                    type="text"
-                    danger
-                    icon={<DeleteOutlined />}
-                    loading={removeMutation.isPending}
-                    onClick={() => void onRemove(comment.id)}
-                  />
+                  <Space size={0}>
+                    <Button
+                      size="small"
+                      type="text"
+                      icon={<EditOutlined />}
+                      aria-label="Редактировать комментарий"
+                      onClick={() => {
+                        setEditingId(comment.id);
+                        setDraft(comment.body);
+                      }}
+                    />
+                    <Button
+                      size="small"
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label="Удалить комментарий"
+                      loading={removeMutation.isPending}
+                      onClick={() => void onRemove(comment.id)}
+                    />
+                  </Space>
                 ) : null}
               </Space>
-              <MarkdownView text={comment.body} />
+              {editingId === comment.id ? (
+                <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                  <Input.TextArea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    autoSize={{ minRows: 3, maxRows: 12 }}
+                    maxLength={20_000}
+                  />
+                  <Space size={8}>
+                    <Button
+                      size="small"
+                      type="primary"
+                      icon={<CheckOutlined />}
+                      disabled={draft.trim() === ''}
+                      loading={updateMutation.isPending}
+                      onClick={() => void onSave(comment.id)}
+                    >
+                      Сохранить
+                    </Button>
+                    <Button
+                      size="small"
+                      icon={<CloseOutlined />}
+                      onClick={() => setEditingId(null)}
+                    >
+                      Отмена
+                    </Button>
+                  </Space>
+                </Space>
+              ) : (
+                <MarkdownView text={comment.body} />
+              )}
             </div>
           ))
         )}

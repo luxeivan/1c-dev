@@ -1,5 +1,12 @@
+import { categoryInputSchema, removeByIdSchema } from '@/lib/validators/admin';
 import { prisma } from '@/server/db';
-import { publicProcedure, router } from '@/server/trpc/trpc';
+import {
+  deleteCategory,
+  listCategoriesForAdmin,
+  saveCategory,
+} from '@/server/services/category.service';
+import { throwTrpcError } from '@/server/trpc/errors';
+import { adminProcedure, publicProcedure, router } from '@/server/trpc/trpc';
 
 export const categoryRouter = router({
   /** Категории (плоский список с родителем) — для фильтров и форм. */
@@ -22,5 +29,30 @@ export const categoryRouter = router({
       parentId: category.parentId,
       tasksCount: category._count.tasks,
     }));
+  }),
+
+  /** Справочник с количеством задач (админка). */
+  adminList: adminProcedure.query(async () => {
+    try {
+      return await listCategoriesForAdmin();
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  save: adminProcedure.input(categoryInputSchema).mutation(async ({ input }) => {
+    try {
+      return await saveCategory(input);
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  remove: adminProcedure.input(removeByIdSchema).mutation(async ({ input }) => {
+    try {
+      return await deleteCategory(input.id);
+    } catch (error) {
+      throwTrpcError(error);
+    }
   }),
 });

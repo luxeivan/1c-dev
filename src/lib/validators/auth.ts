@@ -31,3 +31,20 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Укажите текущий пароль').max(128, 'Пароль слишком длинный'),
+    newPassword: password,
+    confirmPassword: z.string().min(1, 'Повторите пароль').max(128, 'Пароль слишком длинный'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Пароли не совпадают',
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    path: ['newPassword'],
+    message: 'Новый пароль должен отличаться от текущего',
+  });
+
+export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;

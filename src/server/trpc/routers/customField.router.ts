@@ -1,13 +1,16 @@
 import { z } from 'zod';
 
+import { customFieldInputSchema, removeByIdSchema } from '@/lib/validators/admin';
 import { customFieldValuesSchema } from '@/lib/validators/task-extras';
 import {
+  deleteCustomField,
   getTaskCustomValues,
   listCustomFields,
+  saveCustomField,
   setTaskCustomValues,
 } from '@/server/services/customField.service';
 import { throwTrpcError } from '@/server/trpc/errors';
-import { protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
+import { adminProcedure, protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
 import { viewerOf } from '@/server/trpc/viewer';
 
 const taskSlugSchema = z.object({ taskSlug: z.string().trim().min(1) });
@@ -37,6 +40,23 @@ export const customFieldRouter = router({
         input.values.map((item) => ({ customFieldId: item.customFieldId, value: item.value })),
         { id: ctx.user.id, role: ctx.user.role },
       );
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  /** Создание/правка поля (админка). */
+  save: adminProcedure.input(customFieldInputSchema).mutation(async ({ input }) => {
+    try {
+      return await saveCustomField(input);
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  remove: adminProcedure.input(removeByIdSchema).mutation(async ({ input }) => {
+    try {
+      return await deleteCustomField(input.id);
     } catch (error) {
       throwTrpcError(error);
     }

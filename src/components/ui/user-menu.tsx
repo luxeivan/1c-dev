@@ -1,6 +1,6 @@
 'use client';
 
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { ControlOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Button, Dropdown, Skeleton, Space, Tag } from 'antd';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -52,6 +52,15 @@ export function UserMenu() {
           },
           { type: 'divider' },
           { key: 'profile', icon: <UserOutlined />, label: <Link href="/profile">Профиль</Link> },
+          ...(user.role === 'ADMIN'
+            ? [
+                {
+                  key: 'admin',
+                  icon: <ControlOutlined />,
+                  label: <Link href="/admin">Админка</Link>,
+                },
+              ]
+            : []),
           {
             key: 'logout',
             icon: <LogoutOutlined />,

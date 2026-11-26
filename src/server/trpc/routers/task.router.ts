@@ -1,3 +1,4 @@
+import { adminTaskListSchema } from '@/lib/validators/admin';
 import {
   taskCreateSchema,
   taskDeleteSchema,
@@ -43,6 +44,65 @@ export const taskRouter = router({
 
     return {
       items: rows.map((row) => toTaskListItem(row, viewer)),
+      total,
+      page: input.page,
+      pageSize: input.pageSize,
+    };
+  }),
+
+  /** Все задачи, включая soft-deleted (админка §5.4). */
+  adminList: adminProcedure.input(adminTaskListSchema).query(async ({ ctx, input }) => {
+    const where: {
+      deletedAt?: null | { not: null };
+      OR?: { title: { contains: string; mode: 'insensitive' } }[];
+    } = {};
+
+    if (input.deleted === 'only') {
+      where.deletedAt = { not: null };
+    } else if (input.deleted === 'none') {
+      where.deletedAt = null;
+    }
+
+    if (input.search !== undefined && input.search !== '') {
+      where.OR = [{ title: { contains: input.search, mode: 'insensitive' } }];
+    }
+
+    const [rows, total] = await Promise.all([
+      ctx.db.task.findMany({
+        where,
+        orderBy: [{ deletedAt: 'desc' }, { updatedAt: 'desc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          status: true,
+          isPublic: true,
+          deletedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          author: { select: { name: true, email: true } },
+          _count: { select: { elements: true } },
+        },
+      }),
+      ctx.db.task.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        status: row.status,
+        isPublic: row.isPublic,
+        deletedAt: row.deletedAt,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        authorName: row.author.name,
+        authorEmail: row.author.email,
+        elementCount: row._count.elements,
+      })),
       total,
       page: input.page,
       pageSize: input.pageSize,
