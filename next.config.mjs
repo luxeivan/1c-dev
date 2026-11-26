@@ -3,7 +3,8 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: ['antd', '@ant-design/icons'],
+    // antd в optimizePackageImports ломает compound-компоненты (Descriptions.Item и др.)
+    optimizePackageImports: ['@ant-design/icons'],
     // pino/pino-pretty используют worker threads — их нельзя бандлить.
     serverComponentsExternalPackages: ['pino', 'pino-pretty'],
   },
