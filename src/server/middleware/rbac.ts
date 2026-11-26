@@ -1,5 +1,7 @@
 import type { Role } from '@prisma/client';
 
+import type { TaskLike } from '@/lib/task-types';
+
 /**
  * Чистые RBAC-правила (AGENTS.md §5.4).
  * Не знают про Prisma/HTTP — поэтому легко покрываются тестами.
@@ -7,12 +9,7 @@ import type { Role } from '@prisma/client';
 
 export type AuthUser = { id: string; role: Role };
 
-export type TaskAccessShape = {
-  authorId: string;
-  isPublic: boolean;
-  status: string;
-  deletedAt: Date | null;
-};
+export type TaskAccessShape = TaskLike;
 
 export function isAdmin(user: AuthUser | null | undefined): boolean {
   return user?.role === 'ADMIN';

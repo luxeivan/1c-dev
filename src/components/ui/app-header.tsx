@@ -15,6 +15,11 @@ export function AppHeader() {
           Каталог <span className="app-header__accent">1С</span>-разработок
         </span>
       </Link>
+      <nav className="app-nav" aria-label="Основная навигация">
+        <Link href="/tasks" className="app-nav__link">
+          Задачи
+        </Link>
+      </nav>
       <div className="app-header__actions">
         <ThemeToggle />
         <UserMenu />

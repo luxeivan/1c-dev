@@ -162,12 +162,14 @@ model Task {
   status           TaskStatus @default(DRAFT)
   isPublic         Boolean    @default(false) @map("is_public")
   authorId         String     @map("author_id")
+  categoryId       String?    @map("category_id")
   currentVersionId String?    @unique @map("current_version_id")
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
   deletedAt        DateTime?  @map("deleted_at")
 
   author         User         @relation("TaskAuthor", fields: [authorId], references: [id])
+  category       Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   currentVersion TaskVersion? @relation("TaskCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
 
   elements          Element[]
@@ -179,6 +181,7 @@ model Task {
   versions          TaskVersion[]      @relation("TaskVersionList")
 
   @@index([authorId])
+  @@index([categoryId])
   @@index([status])
   @@index([isPublic])
   @@index([deletedAt])
@@ -299,6 +302,7 @@ model Category {
 
   parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children Category[] @relation("CategoryTree")
+  tasks    Task[]
 
   @@index([parentId])
   @@map("categories")

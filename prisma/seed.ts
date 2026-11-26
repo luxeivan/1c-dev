@@ -92,15 +92,18 @@ async function seedDemoTask(authorId: string) {
   const slug = 'demo-zagruzka-fajlov-cherez-ai-agenta';
   const title = 'Демо: загрузка файлов через ИИ-агента';
 
+  const category = await prisma.category.findUnique({ where: { slug: slugify('Обработки') } });
+
   const task = await prisma.task.upsert({
     where: { slug },
-    update: {},
+    update: { categoryId: category?.id ?? null },
     create: {
       slug,
       title,
       status: TaskStatus.DONE,
       isPublic: true,
       authorId,
+      categoryId: category?.id ?? null,
     },
   });
 
