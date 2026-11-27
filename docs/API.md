@@ -203,6 +203,10 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 - `comment.*` и `customField.values/setValues` — вход `{ entityType, entitySlug }`
 - `comment.toggleLike` `{ id }` — лайк комментария
 - `customField.adminList` — все доп. поля (админка)
+- `applicationArea.adminList` — все области с `usageCount` (админка)
+- `applicationArea.save` `{ id?, name }` (админ) — создание/переименование области
+- `applicationArea.remove` `{ id }` (админ) — удаление (запрещено при использовании)
+- `applicationArea.review` `{ id, isApproved }` (админ) — модерация
 
 ### REST
 
