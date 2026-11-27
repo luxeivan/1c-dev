@@ -191,11 +191,11 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 
 ### tRPC
 
-- `idea.list` `{ page, pageSize, ideaTypeId?, authorId?, search?, sort, order }`
+- `idea.list` `{ page, pageSize, ideaTypeId?, authorId?, status?, search?, sort, order }`
 - `idea.options` (авторизованные) — идеи для выбора в разработке
 - `idea.authors` — авторы идей для фильтра
 - `idea.bySlug` `{ slug }` — карточка (описание, PDF, связанные разработки, `canEdit`)
-- `idea.create` / `idea.update` / `idea.remove`
+- `idea.create` / `idea.update` / `idea.remove` (`status`: `DRAFT|IN_PROGRESS|DONE|ARCHIVED`)
 - `idea.types` / `idea.saveType` (админ) / `idea.removeType` (админ)
 - `agentSetup.list` `{ page, pageSize, authorId?, os?, search?, sort, order }`
 - `agentSetup.options`, `agentSetup.authors`, `agentSetup.bySlug`

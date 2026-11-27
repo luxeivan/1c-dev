@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { MarkdownEditor } from '@/components/element/markdown-editor';
+import { TASK_STATUS_LABELS } from '@/lib/constants';
 import { trpc } from '@/lib/trpc/client';
+import { TASK_STATUSES, type TaskStatusValue } from '@/lib/validators/task';
 
 type FormValues = {
   title: string;
+  status: TaskStatusValue;
   description: string;
   ideaTypeId?: string | null;
   isPublic: boolean;
@@ -19,6 +22,7 @@ type Props = {
   initial?: {
     slug: string;
     title: string;
+    status: TaskStatusValue;
     description: string;
     ideaTypeId: string | null;
     isPublic: boolean;
@@ -37,6 +41,7 @@ export function IdeaForm({ types, initial }: Props) {
   const onFinish = async (values: FormValues): Promise<void> => {
     const payload = {
       title: values.title,
+      status: values.status,
       description,
       ideaTypeId: values.ideaTypeId ?? null,
       isPublic: values.isPublic,
@@ -80,6 +85,7 @@ export function IdeaForm({ types, initial }: Props) {
         layout="vertical"
         initialValues={{
           title: initial?.title ?? '',
+          status: initial?.status ?? 'DRAFT',
           ideaTypeId: initial?.ideaTypeId ?? undefined,
           isPublic: initial?.isPublic ?? false,
         }}
@@ -95,6 +101,15 @@ export function IdeaForm({ types, initial }: Props) {
           ]}
         >
           <Input placeholder="Например: Автозаполнение номенклатуры" />
+        </Form.Item>
+
+        <Form.Item name="status" label="Статус" style={{ maxWidth: 260 }}>
+          <Select
+            options={TASK_STATUSES.map((status) => ({
+              value: status,
+              label: TASK_STATUS_LABELS[status],
+            }))}
+          />
         </Form.Item>
 
         <Form.Item name="ideaTypeId" label="Вид идеи">

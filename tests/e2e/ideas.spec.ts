@@ -34,6 +34,12 @@ test.describe.serial('идеи', () => {
       .locator('textarea')
       .first()
       .fill('Описание идеи: автоматизация **загрузки** файлов.');
+    await page
+      .locator('.ant-form-item')
+      .filter({ hasText: 'Статус' })
+      .locator('.ant-select-selector')
+      .click();
+    await page.locator('.ant-select-item-option').filter({ hasText: 'Готово' }).click();
     await page.getByText('Публичная идея (видна гостям)').click();
     await page.getByRole('button', { name: 'Создать' }).click();
 

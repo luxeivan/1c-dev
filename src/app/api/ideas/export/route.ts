@@ -2,6 +2,7 @@ import { Workbook } from 'exceljs';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
+import { TASK_STATUS_LABELS } from '@/lib/constants';
 import { ideaExportSchema, parseIdeaListParams } from '@/lib/validators/idea';
 import { authOptions } from '@/server/auth/options';
 import { listIdeasForExport } from '@/server/services/idea.service';
@@ -25,6 +26,7 @@ export async function GET(request: Request): Promise<Response> {
 
   sheet.columns = [
     { header: 'Наименование', key: 'title', width: 42 },
+    { header: 'Статус', key: 'status', width: 14 },
     { header: 'Вид идеи', key: 'ideaTypeName', width: 20 },
     { header: 'Описание', key: 'description', width: 70 },
     { header: 'Автор', key: 'authorName', width: 22 },
@@ -41,6 +43,7 @@ export async function GET(request: Request): Promise<Response> {
   for (const row of rows) {
     sheet.addRow({
       ...row,
+      status: TASK_STATUS_LABELS[row.status],
       ideaTypeName: row.ideaTypeName ?? '',
       isPublic: row.isPublic ? 'да' : 'нет',
       url: `${origin}/ideas/${row.slug}`,
@@ -49,7 +52,7 @@ export async function GET(request: Request): Promise<Response> {
 
   sheet.getColumn('createdAt').numFmt = 'DD.MM.YYYY HH:mm';
   sheet.getColumn('updatedAt').numFmt = 'DD.MM.YYYY HH:mm';
-  sheet.autoFilter = { from: 'A1', to: `I${String(rows.length + 1)}` };
+  sheet.autoFilter = { from: 'A1', to: `J${String(rows.length + 1)}` };
 
   const buffer = await workbook.xlsx.writeBuffer();
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');

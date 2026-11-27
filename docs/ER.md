@@ -78,8 +78,9 @@ Session / Account / VerificationToken — стандартные таблицы 
 - `enum EntityKind { TASK, IDEA, AGENT_SETUP }` — тип владельца для вложений, комментариев,
   доп. полей, лайков и просмотров.
 - `idea_types` (`IdeaType`) — справочник «Вид идеи» (админка).
-- `ideas` (`Idea`): `slug` (unique), `title`, `description` (Markdown), `pdf_attachment_id?`,
-  `idea_type_id?`, `author_id`, `is_public`, `created_at`, `updated_at`, `deleted_at?`.
+- `ideas` (`Idea`): `slug` (unique), `title`, `status` (`task_status`, default `DRAFT`),
+  `description` (Markdown), `pdf_attachment_id?`, `idea_type_id?`, `author_id`, `is_public`,
+  `created_at`, `updated_at`, `deleted_at?`.
 - `agent_setups` (`AgentSetup`): `slug` (unique), `title`, `os`, `ai_model`, `integrator_url`,
   `description`, `programs`/`skills`/`config_files` (JSONB, `[{ name, url }]`),
   `pdf_attachment_id?`, `author_id`, `is_public`, таймстемпы, `deleted_at?`.
@@ -91,4 +92,5 @@ Session / Account / VerificationToken — стандартные таблицы 
 - `likes` / `views` — `unique(user_id, entity_type, entity_id)`; `comment_likes` —
   `unique(user_id, comment_id)`.
 
-Миграции: `20260110000000_ideas_generic_entities`, `20260110120000_agent_setups`.
+Миграции: `20260110000000_ideas_generic_entities`, `20260110120000_agent_setups`,
+`20260110150000_idea_status`.

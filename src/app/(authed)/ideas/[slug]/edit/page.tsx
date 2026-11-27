@@ -41,6 +41,7 @@ export default async function EditIdeaPage({ params }: PageProps) {
         initial={{
           slug: idea.slug,
           title: idea.title,
+          status: idea.status,
           description: idea.description,
           ideaTypeId: idea.ideaTypeId,
           isPublic: idea.isPublic,

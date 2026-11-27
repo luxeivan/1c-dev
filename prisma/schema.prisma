@@ -410,17 +410,18 @@ model IdeaType {
 }
 
 model Idea {
-  id              String    @id @default(cuid())
-  slug            String    @unique
+  id              String     @id @default(cuid())
+  slug            String     @unique
   title           String
-  description     String    @default("")
-  pdfAttachmentId String?   @map("pdf_attachment_id")
-  ideaTypeId      String?   @map("idea_type_id")
-  authorId        String    @map("author_id")
-  isPublic        Boolean   @default(false) @map("is_public")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
+  status          TaskStatus @default(DRAFT)
+  description     String     @default("")
+  pdfAttachmentId String?    @map("pdf_attachment_id")
+  ideaTypeId      String?    @map("idea_type_id")
+  authorId        String     @map("author_id")
+  isPublic        Boolean    @default(false) @map("is_public")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+  deletedAt       DateTime?  @map("deleted_at")
 
   author        User        @relation("IdeaAuthor", fields: [authorId], references: [id])
   ideaType      IdeaType?   @relation(fields: [ideaTypeId], references: [id], onDelete: SetNull)

@@ -203,7 +203,8 @@ enum EntityKind { TASK | IDEA | AGENT_SETUP }
 
 IdeaType   { id, name, slug (unique), sortOrder, createdAt }
 Idea       { id, slug (unique), title, description, pdfAttachmentId?, ideaTypeId?,
-             authorId, isPublic, createdAt, updatedAt, deletedAt? }
+             authorId, status (TaskStatus, default DRAFT), isPublic,
+             createdAt, updatedAt, deletedAt? }
 Task       { ... ideaId? → Idea, agentSetupId? → AgentSetup }   # оба поля опциональны
 AgentSetup { id, slug (unique), title, os, aiModel, integratorUrl, description,
              programs Json, skills Json, configFiles Json, pdfAttachmentId?,
@@ -220,7 +221,9 @@ CommentLike      { userId, commentId }                 # unique(user, comment)
 
 - Связь «Идея → Разработки» — 1:N (`Task.ideaId`), у разработки идея опциональна.
 - У «Идеи» есть справочник «Вид идеи» (админка) и необязательный PDF.
-- Видимость идей/настроек: как у разработок (`isPublic` + soft-delete), без статуса «Черновик».
+- У «Идеи» те же статусы, что у разработок (`DRAFT | IN_PROGRESS | DONE | ARCHIVED`).
+- Видимость идей: как у разработок — гость видит `isPublic = true`, `status != DRAFT`,
+  `deletedAt IS NULL`. У «Настроек компьютера» статуса нет: `isPublic` + soft-delete.
 - Доп. поля настраиваются по областям (разработки / идеи / настройки компьютера).
 
 ### 4.3. Инварианты

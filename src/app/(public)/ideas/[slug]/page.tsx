@@ -8,7 +8,7 @@ import { MarkdownView } from '@/components/element/markdown-view';
 import { ReactionBar } from '@/components/entity/reaction-bar';
 import { CommentList } from '@/components/task/comment-list';
 import { CustomFieldEditor } from '@/components/task/custom-field-editor';
-import { PublicityTag } from '@/components/task/task-tags';
+import { PublicityTag, TaskStatusTag } from '@/components/task/task-tags';
 import { formatBytes } from '@/lib/utils/files';
 import { createServerCaller } from '@/server/trpc/caller';
 
@@ -42,6 +42,7 @@ export default async function IdeaPage({ params }: PageProps) {
       <div className="page-section__head">
         <div>
           <Space size={8} wrap>
+            <TaskStatusTag status={idea.status} />
             <PublicityTag isPublic={idea.isPublic} />
             {idea.ideaTypeName === null ? null : <Tag>{idea.ideaTypeName}</Tag>}
           </Space>
