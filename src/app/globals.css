@@ -267,6 +267,12 @@ a {
   color: var(--text);
 }
 
+.app-nav__link--active {
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+}
+
 .text-secondary {
   color: var(--text-muted);
 }
