@@ -22,7 +22,7 @@ export default async function EditTaskPage({ params }: PageProps) {
   const me = await caller.auth.me();
 
   if (me === null) {
-    redirect(`/login?callbackUrl=/tasks/${params.slug}/edit`);
+    redirect(`/login?callbackUrl=/developments/${params.slug}/edit`);
   }
 
   let task: Awaited<ReturnType<typeof caller.task.bySlug>>;
@@ -34,7 +34,7 @@ export default async function EditTaskPage({ params }: PageProps) {
   }
 
   if (!task.canEdit) {
-    redirect(`/tasks/${task.slug}`);
+    redirect(`/developments/${task.slug}`);
   }
 
   const [categories, tags, elements, links, areas, fields, fieldValues] = await Promise.all([
@@ -63,7 +63,7 @@ export default async function EditTaskPage({ params }: PageProps) {
     <section className="page-section">
       <div className="page-section__head">
         <div>
-          <Link href={`/tasks/${task.slug}`}>
+          <Link href={`/developments/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
               К разработке
             </Button>
@@ -84,7 +84,7 @@ export default async function EditTaskPage({ params }: PageProps) {
         <Card
           title="Идея (ТЗ)"
           extra={
-            <Link href={`/tasks/${task.slug}/prompts`}>
+            <Link href={`/developments/${task.slug}/prompts`}>
               <Button type="link" style={{ paddingInline: 0 }}>
                 Промты и ревизии
               </Button>

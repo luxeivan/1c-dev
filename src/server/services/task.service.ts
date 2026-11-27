@@ -367,7 +367,7 @@ export async function listTasksForExport(
       elementsCount: row._count.elements,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-      url: `${baseUrl}/tasks/${row.slug}`,
+      url: `${baseUrl}/developments/${row.slug}`,
     };
   });
 }

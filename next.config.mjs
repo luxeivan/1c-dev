@@ -11,6 +11,15 @@ const nextConfig = {
   eslint: {
     dirs: ['src', 'prisma', 'tests'],
   },
+  // Старые адреса (/tasks) остаются рабочими: постоянные редиректы на /developments.
+  async redirects() {
+    return [
+      { source: '/tasks', destination: '/developments', permanent: true },
+      { source: '/tasks/:path*', destination: '/developments/:path*', permanent: true },
+      { source: '/api/tasks/export', destination: '/api/developments/export', permanent: true },
+      { source: '/admin/tasks', destination: '/admin/developments', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

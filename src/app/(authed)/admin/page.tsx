@@ -26,7 +26,7 @@ export default async function AdminDashboardPage() {
       <Col xs={12} md={6}>
         <Card size="small">
           <Statistic title="Разработок" value={tasks.total} />
-          <Link href="/admin/tasks">Модерация →</Link>
+          <Link href="/admin/developments">Модерация →</Link>
         </Card>
       </Col>
       <Col xs={12} md={6}>

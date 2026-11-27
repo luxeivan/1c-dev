@@ -74,7 +74,7 @@ test.describe.serial('элементы и ревизии', () => {
   });
 
   test('промт добавляется и рендерится', async () => {
-    await page.goto(`/tasks/${slug}/prompts`);
+    await page.goto(`/developments/${slug}/prompts`);
     await page.getByRole('button', { name: 'Добавить промт' }).click();
 
     const card = page.locator('.ant-card').filter({ hasText: 'Новый промт' });
@@ -105,7 +105,7 @@ test.describe.serial('элементы и ревизии', () => {
   });
 
   test('гость видит идею и промт опубликованной разработки', async () => {
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
@@ -126,7 +126,7 @@ test.describe.serial('элементы и ревизии', () => {
     }
 
     const guestPage = await guestContext.newPage();
-    await guestPage.goto(`/tasks/${slug}`);
+    await guestPage.goto(`/developments/${slug}`);
 
     await expect(guestPage.getByRole('heading', { name: taskTitle })).toBeVisible();
     await expect(guestPage.locator('.markdown-body h2').first()).toHaveText('Идея');

@@ -78,7 +78,7 @@ function buildQuery(filters: TaskListInput): string {
 
   const query = params.toString();
 
-  return query === '' ? '/tasks' : `/tasks?${query}`;
+  return query === '' ? '/developments' : `/developments?${query}`;
 }
 
 export function TaskList({ data, filters, categories, tags, authors, canCreate }: Props) {
@@ -106,7 +106,7 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
     return () => clearTimeout(timer);
   }, [search, filters, router]);
 
-  const exportUrl = `/api/tasks/export${buildQuery({ ...filters, page: 1 }).replace('/tasks', '')}`;
+  const exportUrl = `/api/developments/export${buildQuery({ ...filters, page: 1 }).replace('/developments', '')}`;
 
   const hasFilters =
     filters.status !== undefined ||
@@ -125,7 +125,7 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
       sortOrder: filters.sort === 'title' ? (filters.order === 'asc' ? 'ascend' : 'descend') : null,
       render: (_value, row) => (
         <Space direction="vertical" size={2}>
-          <Link href={`/tasks/${row.slug}`} className="task-link">
+          <Link href={`/developments/${row.slug}`} className="task-link">
             {row.title}
           </Link>
           <Typography.Text type="secondary" className="task-link__meta">
@@ -197,13 +197,13 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
       width: 110,
       render: (_value, row) => (
         <Space size={4}>
-          <Link href={`/tasks/${row.slug}`}>
+          <Link href={`/developments/${row.slug}`}>
             <Button size="small" type="link">
               Открыть
             </Button>
           </Link>
           {row.canEdit ? (
-            <Link href={`/tasks/${row.slug}/edit`} aria-label="Изменить">
+            <Link href={`/developments/${row.slug}/edit`} aria-label="Изменить">
               <Button size="small" type="text" icon={<EditOutlined />} />
             </Link>
           ) : null}
@@ -306,7 +306,7 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
             disabled={!hasFilters}
             onClick={() => {
               setSearch('');
-              router.push('/tasks');
+              router.push('/developments');
             }}
           >
             Сбросить
@@ -315,7 +315,7 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
             Экспорт в Excel
           </Button>
           {canCreate ? (
-            <Link href="/tasks/new">
+            <Link href="/developments/new">
               <Button type="primary" icon={<PlusOutlined />}>
                 Новая разработка
               </Button>

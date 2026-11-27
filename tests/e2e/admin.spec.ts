@@ -39,7 +39,7 @@ test.describe.serial('админка', () => {
   test('гость не попадает в /admin', async ({ page }) => {
     await page.goto('/admin');
 
-    await expect(page).toHaveURL(/\/login|\/tasks/);
+    await expect(page).toHaveURL(/\/login|\/developments/);
   });
 
   test('админ видит разделы админки', async ({ page }) => {

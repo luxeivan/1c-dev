@@ -33,7 +33,7 @@ export default async function TaskVersionsPage({ params }: PageProps) {
     <section className="page-section">
       <div className="page-section__head">
         <div>
-          <Link href={`/tasks/${task.slug}`}>
+          <Link href={`/developments/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
               К разработке
             </Button>

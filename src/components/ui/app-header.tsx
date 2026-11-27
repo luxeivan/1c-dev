@@ -27,7 +27,7 @@ export function AppHeader() {
 
   const items: NavItem[] = [
     { href: '/', label: 'Главная', exact: true },
-    { href: '/tasks', label: 'Разработки' },
+    { href: '/developments', label: 'Разработки' },
     ...(isAuthed ? [{ href: '/profile', label: 'Профиль' }] : []),
     ...(isAdmin ? [{ href: '/admin', label: 'Админка' }] : []),
   ];

@@ -54,7 +54,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
   });
 
   test('промт добавляется', async () => {
-    await page.goto(`/tasks/${slug}/prompts`);
+    await page.goto(`/developments/${slug}/prompts`);
     await page.getByRole('button', { name: 'Добавить промт' }).click();
 
     const card = page.locator('.ant-card').filter({ hasText: 'Новый промт' });
@@ -65,7 +65,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
   });
 
   test('файл результата загружается', async () => {
-    await page.goto(`/tasks/${slug}/results`);
+    await page.goto(`/developments/${slug}/results`);
     await page.locator('input[type="file"]').setInputFiles(filePath);
 
     await expect(page.getByText(`${fileName} загружен`)).toBeVisible({ timeout: 30_000 });
@@ -80,7 +80,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
   });
 
   test('версия v1 создаётся и публикуется', async () => {
-    await page.goto(`/tasks/${slug}/versions`);
+    await page.goto(`/developments/${slug}/versions`);
     await page.getByRole('button', { name: 'Создать версию' }).click();
 
     const modal = page.getByRole('dialog');
@@ -93,7 +93,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
   });
 
   test('разработка публикуется со статусом «Готово»', async () => {
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
@@ -117,13 +117,13 @@ test.describe.serial('приёмочный сценарий §14', () => {
     guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();
 
-    await guestPage.goto('/tasks');
+    await guestPage.goto('/developments');
     await guestPage.locator('#task-search').fill(marker);
 
     const link = guestPage.getByRole('link', { name: taskTitle });
     await expect(link).toBeVisible({ timeout: 30_000 });
 
-    await guestPage.goto(`/tasks/${slug}`);
+    await guestPage.goto(`/developments/${slug}`);
     await expect(guestPage.getByRole('heading', { name: taskTitle })).toBeVisible();
     await expect(guestPage.locator('.markdown-body strong').first()).toHaveText('полного');
     await expect(guestPage.getByText('ревизий: 1').first()).toBeVisible();
@@ -137,7 +137,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
       return;
     }
 
-    await guestPage.goto(`/tasks/${slug}`);
+    await guestPage.goto(`/developments/${slug}`);
     const link = guestPage.getByRole('link', { name: fileName });
     await expect(link).toBeVisible();
 
@@ -155,10 +155,10 @@ test.describe.serial('приёмочный сценарий §14', () => {
       return;
     }
 
-    await guestPage.goto('/tasks?publicity=private');
+    await guestPage.goto('/developments?publicity=private');
     await expect(guestPage.getByText(taskTitle)).toHaveCount(0);
 
     await guestPage.goto('/admin');
-    await expect(guestPage).toHaveURL(/\/login|\/tasks/);
+    await expect(guestPage).toHaveURL(/\/login|\/developments/);
   });
 });
