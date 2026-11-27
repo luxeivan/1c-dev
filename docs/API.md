@@ -207,9 +207,13 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 - `applicationArea.save` `{ id?, name }` (админ) — создание/переименование области
 - `applicationArea.remove` `{ id }` (админ) — удаление (запрещено при использовании)
 - `applicationArea.review` `{ id, isApproved }` (админ) — модерация
+- `reaction.summary` / `reaction.like` / `reaction.view` / `reaction.viewers` —
+  `{ entityType, entitySlug }`: счётчики, toggle-лайк, отметка просмотра, журнал
+- `task.list` принимает фильтр `areaId` (область применения)
 
 ### REST
 
 - `GET /api/ideas/export?...` — Excel по текущим фильтрам
+- `GET /api/agent-setups/export?...` — Excel по «Настройкам компьютера» с вложенными списками
 - `POST /api/files/upload` — поля `entityType` (`TASK|IDEA|AGENT_SETUP`), `entitySlug`, `file`
   (для совместимости принимается `taskSlug`)

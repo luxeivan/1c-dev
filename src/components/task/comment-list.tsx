@@ -6,16 +6,18 @@ import {
   DeleteOutlined,
   EditOutlined,
   LikeFilled,
+  PictureOutlined,
   LikeOutlined,
   SendOutlined,
 } from '@ant-design/icons';
-import { App as AntApp, Button, Card, Empty, Input, Space, Typography } from 'antd';
+import { App as AntApp, Button, Card, Empty, Input, Space, Typography, Upload } from 'antd';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { MarkdownView } from '@/components/element/markdown-view';
 import { trpc } from '@/lib/trpc/client';
+import { clipboardImage, uploadImageMarkdown } from '@/lib/utils/upload-image';
 
 export type CommentRow = {
   id: string;
@@ -46,11 +48,55 @@ export function CommentList({ entityType, entitySlug, comments, canComment }: Pr
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   const createMutation = trpc.comment.create.useMutation();
   const removeMutation = trpc.comment.remove.useMutation();
   const updateMutation = trpc.comment.update.useMutation();
   const likeMutation = trpc.comment.toggleLike.useMutation();
+
+  /** Загрузка картинки в комментарий: файл становится вложением сущности. */
+  const sendImage = async (
+    file: File,
+    value: string,
+    setValue: (next: string) => void,
+  ): Promise<void> => {
+    setUploading(true);
+
+    try {
+      const snippet = await uploadImageMarkdown({ entityType, entitySlug }, file);
+
+      setValue(
+        value.trim() === ''
+          ? snippet
+          : `${value}
+
+${snippet}`,
+      );
+      message.success('Изображение добавлено');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const imageButton = (value: string, setValue: (next: string) => void) =>
+    canComment ? (
+      <Upload
+        accept="image/*"
+        showUploadList={false}
+        beforeUpload={(file) => {
+          void sendImage(file, value, setValue);
+
+          return false;
+        }}
+      >
+        <Button size="small" icon={<PictureOutlined />} loading={uploading}>
+          Изображение
+        </Button>
+      </Upload>
+    ) : null;
 
   const onSend = async (): Promise<void> => {
     try {
@@ -136,6 +182,14 @@ export function CommentList({ entityType, entitySlug, comments, canComment }: Pr
                   <Input.TextArea
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
+                    onPaste={(event) => {
+                      const image = clipboardImage(event);
+
+                      if (image !== null) {
+                        event.preventDefault();
+                        void sendImage(image, draft, setDraft);
+                      }
+                    }}
                     autoSize={{ minRows: 3, maxRows: 12 }}
                     maxLength={20_000}
                   />
@@ -157,6 +211,7 @@ export function CommentList({ entityType, entitySlug, comments, canComment }: Pr
                     >
                       Отмена
                     </Button>
+                    {imageButton(draft, setDraft)}
                   </Space>
                 </Space>
               ) : (
@@ -183,19 +238,30 @@ export function CommentList({ entityType, entitySlug, comments, canComment }: Pr
             <Input.TextArea
               value={body}
               onChange={(event) => setBody(event.target.value)}
-              placeholder="Комментарий (Markdown)"
+              onPaste={(event) => {
+                const image = clipboardImage(event);
+
+                if (image !== null) {
+                  event.preventDefault();
+                  void sendImage(image, body, setBody);
+                }
+              }}
+              placeholder="Комментарий (Markdown), можно вставить картинку из буфера"
               autoSize={{ minRows: 3, maxRows: 12 }}
               maxLength={20_000}
             />
-            <Button
-              type="primary"
-              icon={<SendOutlined />}
-              disabled={body.trim() === ''}
-              loading={createMutation.isPending}
-              onClick={() => void onSend()}
-            >
-              Отправить
-            </Button>
+            <Space size={8} wrap>
+              <Button
+                type="primary"
+                icon={<SendOutlined />}
+                disabled={body.trim() === ''}
+                loading={createMutation.isPending}
+                onClick={() => void onSend()}
+              >
+                Отправить
+              </Button>
+              {imageButton(body, setBody)}
+            </Space>
           </Space>
         ) : (
           <Typography.Text type="secondary">Войдите, чтобы комментировать.</Typography.Text>

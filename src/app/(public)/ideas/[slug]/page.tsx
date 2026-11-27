@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { MarkdownView } from '@/components/element/markdown-view';
+import { ReactionBar } from '@/components/entity/reaction-bar';
 import { CommentList } from '@/components/task/comment-list';
 import { CustomFieldEditor } from '@/components/task/custom-field-editor';
 import { PublicityTag } from '@/components/task/task-tags';
@@ -28,10 +29,11 @@ export default async function IdeaPage({ params }: PageProps) {
     notFound();
   }
 
-  const [fields, fieldValues, comments, me] = await Promise.all([
+  const [fields, fieldValues, comments, reactions, me] = await Promise.all([
     caller.customField.fields({ entityType: 'IDEA' }),
     caller.customField.values({ entityType: 'IDEA', entitySlug: idea.slug }),
     caller.comment.list({ entityType: 'IDEA', entitySlug: idea.slug }),
+    caller.reaction.summary({ entityType: 'IDEA', entitySlug: idea.slug }),
     caller.auth.me(),
   ]);
 
@@ -54,6 +56,15 @@ export default async function IdeaPage({ params }: PageProps) {
             <Button icon={<EditOutlined />}>Изменить</Button>
           </Link>
         ) : null}
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <ReactionBar
+          entityType="IDEA"
+          entitySlug={idea.slug}
+          initial={reactions}
+          isAuthed={me !== null}
+        />
       </div>
 
       <Card title="Описание" style={{ marginBottom: 16 }}>

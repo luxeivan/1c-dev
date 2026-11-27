@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { MarkdownView } from '@/components/element/markdown-view';
+import { ReactionBar } from '@/components/entity/reaction-bar';
 import { CommentList } from '@/components/task/comment-list';
 import { CustomFieldEditor } from '@/components/task/custom-field-editor';
 import { LinkManager } from '@/components/task/link-manager';
@@ -41,12 +42,13 @@ export default async function TaskPage({ params }: PageProps) {
   );
   const results = elements.filter((element) => element.kind === 'RESULT');
 
-  const [links, areas, fields, fieldValues, comments, me] = await Promise.all([
+  const [links, areas, fields, fieldValues, comments, reactions, me] = await Promise.all([
     caller.link.list({ taskSlug: task.slug }),
     caller.applicationArea.list(),
     caller.customField.fields({ entityType: 'TASK' }),
     caller.customField.values({ entityType: 'TASK', entitySlug: task.slug }),
     caller.comment.list({ entityType: 'TASK', entitySlug: task.slug }),
+    caller.reaction.summary({ entityType: 'TASK', entitySlug: task.slug }),
     caller.auth.me(),
   ]);
 
@@ -86,6 +88,15 @@ export default async function TaskPage({ params }: PageProps) {
             </Link>
           </Space>
         ) : null}
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <ReactionBar
+          entityType="TASK"
+          entitySlug={task.slug}
+          initial={reactions}
+          isAuthed={me !== null}
+        />
       </div>
 
       <Card style={{ marginBottom: 16 }}>

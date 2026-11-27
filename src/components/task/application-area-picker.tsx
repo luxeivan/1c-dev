@@ -1,7 +1,6 @@
 'use client';
 
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { App as AntApp, Button, Card, Empty, Input, Select, Space, Tag } from 'antd';
+import { App as AntApp, Button, Card, Input, Select, Space } from 'antd';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -18,13 +17,12 @@ type Props = {
 };
 
 /**
- * Области применения разработки (§4.2): каждая привязка — элемент `APP_AREA`,
- * своя область создаётся как pending и ждёт подтверждения админом.
+ * Области применения разработки (§4.2): мультиселект — каждая привязка это элемент
+ * `APP_AREA`; своя область создаётся как pending и ждёт подтверждения админом.
  */
 export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
-  const [selected, setSelected] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
 
   const saveMutation = trpc.element.save.useMutation();
@@ -32,35 +30,33 @@ export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: 
   const createAreaMutation = trpc.applicationArea.create.useMutation();
 
   const attachedIds = new Set(attached.map((item) => item.applicationAreaId));
-  const available = options.filter((option) => !attachedIds.has(option.id));
   const nameById = new Map(options.map((option) => [option.id, option.name]));
 
-  const onAttach = async (): Promise<void> => {
-    if (selected === null) {
-      return;
-    }
+  /** Мультиселект: добавленные области создаются как элементы, убранные — удаляются. */
+  const onChange = async (ids: string[]): Promise<void> => {
+    const toAdd = ids.filter((id) => !attachedIds.has(id));
+    const toRemove = attached.filter((item) => !ids.includes(item.applicationAreaId));
 
     try {
-      await saveMutation.mutateAsync({
-        taskSlug,
-        kind: 'APP_AREA',
-        payload: { applicationAreaId: selected },
-      });
-      message.success('Область применения добавлена');
-      setSelected(null);
-      router.refresh();
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Не удалось добавить область');
-    }
-  };
+      for (const areaId of toAdd) {
+        await saveMutation.mutateAsync({
+          taskSlug,
+          kind: 'APP_AREA',
+          payload: { applicationAreaId: areaId },
+        });
+      }
 
-  const onDetach = async (elementId: string): Promise<void> => {
-    try {
-      await removeMutation.mutateAsync({ elementId });
-      message.success('Область применения отсоединена');
+      for (const item of toRemove) {
+        await removeMutation.mutateAsync({ elementId: item.elementId });
+      }
+
+      if (toAdd.length > 0 || toRemove.length > 0) {
+        message.success('Области применения сохранены');
+      }
+
       router.refresh();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Не удалось отсоединить область');
+      message.error(error instanceof Error ? error.message : 'Не удалось изменить области');
     }
   };
 
@@ -68,9 +64,9 @@ export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: 
     try {
       const area = await createAreaMutation.mutateAsync({ name: newName.trim() });
 
-      message.success('Область создана и отправлена на подтверждение');
+      message.success('Область создана — теперь её можно выбрать в списке');
       setNewName('');
-      setSelected(area.id);
+      await onChange([...attachedIds, area.id]);
       router.refresh();
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Не удалось создать область');
@@ -80,53 +76,22 @@ export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: 
   return (
     <Card title="Области применения">
       <Space direction="vertical" size={12} style={{ width: '100%' }}>
-        {attached.length === 0 ? (
-          <Empty description="Области не выбраны" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        ) : (
-          <Space size={8} wrap>
-            {attached.map((item) => (
-              <Tag
-                key={item.elementId}
-                closable={canEdit}
-                onClose={(event) => {
-                  event.preventDefault();
-
-                  if (canEdit) {
-                    void onDetach(item.elementId);
-                  }
-                }}
-              >
-                {nameById.get(item.applicationAreaId) ?? item.applicationAreaId}
-              </Tag>
-            ))}
-          </Space>
-        )}
-
         {canEdit ? (
           <>
-            <Space size={8} wrap>
-              <Select
-                style={{ width: 320 }}
-                value={selected}
-                onChange={setSelected}
-                placeholder="Выберите область"
-                options={available.map((option) => ({
-                  value: option.id,
-                  label: option.isApproved ? option.name : `${option.name} (на модерации)`,
-                }))}
-                showSearch
-                optionFilterProp="label"
-              />
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                disabled={selected === null}
-                loading={saveMutation.isPending}
-                onClick={() => void onAttach()}
-              >
-                Добавить
-              </Button>
-            </Space>
+            <Select
+              mode="multiple"
+              style={{ width: '100%', maxWidth: 640 }}
+              value={attached.map((item) => item.applicationAreaId)}
+              onChange={(ids: string[]) => void onChange(ids)}
+              placeholder="Выберите области применения (можно несколько)"
+              options={options.map((option) => ({
+                value: option.id,
+                label: option.isApproved ? option.name : `${option.name} (на модерации)`,
+              }))}
+              showSearch
+              optionFilterProp="label"
+              loading={saveMutation.isPending || removeMutation.isPending}
+            />
 
             <Space size={8} wrap>
               <Input
@@ -144,11 +109,21 @@ export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: 
                 Предложить область
               </Button>
               <span className="text-secondary">
-                <DeleteOutlined /> после создания её нужно прикрепить к разработке
+                своя область попадёт в список сразу и будет подтверждена админом
               </span>
             </Space>
           </>
-        ) : null}
+        ) : attached.length === 0 ? (
+          <span className="text-secondary">Области не указаны</span>
+        ) : (
+          <Space size={8} wrap>
+            {attached.map((item) => (
+              <span key={item.elementId} className="text-secondary">
+                {nameById.get(item.applicationAreaId) ?? item.applicationAreaId}
+              </span>
+            ))}
+          </Space>
+        )}
       </Space>
     </Card>
   );

@@ -47,6 +47,19 @@ export function buildTaskWhere(viewer: Viewer, filters: TaskFilterInput): Prisma
     where.authorId = filters.authorId;
   }
 
+  if (filters.areaId !== undefined) {
+    // «Содержит выбранную область»: элемент APP_AREA, в последней ревизии которого эта область.
+    where.elements = {
+      some: {
+        deletedAt: null,
+        kind: 'APP_AREA',
+        revisions: {
+          some: { payload: { path: ['applicationAreaId'], equals: filters.areaId } },
+        },
+      },
+    };
+  }
+
   const search = filters.search?.trim();
 
   if (search !== undefined && search !== '') {

@@ -27,6 +27,26 @@ describe('buildTaskWhere — видимость (§5.1)', () => {
   });
 });
 
+describe('buildTaskWhere — фильтр по области применения', () => {
+  it('ищет разработки с элементом APP_AREA указанной области', () => {
+    const where = buildTaskWhere(user, { ...defaults, areaId: 'area-1' });
+
+    expect(where.elements).toEqual({
+      some: {
+        deletedAt: null,
+        kind: 'APP_AREA',
+        revisions: {
+          some: { payload: { path: ['applicationAreaId'], equals: 'area-1' } },
+        },
+      },
+    });
+  });
+
+  it('без фильтра область не влияет на запрос', () => {
+    expect(buildTaskWhere(user, defaults).elements).toBeUndefined();
+  });
+});
+
 describe('buildTaskWhere — фильтры', () => {
   it('статус, категория, тег и автор складываются вместе', () => {
     const where = buildTaskWhere(

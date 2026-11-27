@@ -54,12 +54,14 @@ test.describe.serial('справочники и комментарии', () => {
     await card.getByPlaceholder('Своя область (например: Обмен с банком)').fill(areaName);
     await card.getByRole('button', { name: 'Предложить область' }).click();
 
-    await expect(page.getByText('Область создана и отправлена на подтверждение')).toBeVisible({
+    await expect(page.getByText('Область создана — теперь её можно выбрать в списке')).toBeVisible({
       timeout: 30_000,
     });
 
-    await expect(page.getByText(`${areaName} · на модерации`, { exact: false })).toHaveCount(0);
-    await expect(card.getByRole('button', { name: 'Добавить' })).toBeEnabled();
+    // Новая область сразу прикреплена к разработке (мультиселект).
+    await expect(card.getByText(`${areaName} (на модерации)`, { exact: false })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test('кастомные поля сохраняются', async () => {
@@ -75,7 +77,9 @@ test.describe.serial('справочники и комментарии', () => {
   test('комментарий добавляется и виден гостю после публикации', async () => {
     await page.goto(`/developments/${slug}`);
 
-    await page.getByPlaceholder('Комментарий (Markdown)').fill('Комментарий **важный**');
+    await page
+      .getByPlaceholder('Комментарий (Markdown), можно вставить картинку из буфера')
+      .fill('Комментарий **важный**');
     await page.getByRole('button', { name: 'Отправить' }).click();
 
     await expect(page.getByText('Комментарий добавлен')).toBeVisible({ timeout: 30_000 });
