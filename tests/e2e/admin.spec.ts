@@ -70,6 +70,35 @@ test.describe.serial('админка', () => {
     await expect(page.getByRole('cell', { name: tagName })).toBeVisible();
   });
 
+  test('области применения: добавление, переименование, удаление', async ({ page }) => {
+    await login(page);
+    await page.goto('/admin/application-areas');
+
+    const stamp = Date.now();
+    const name = `E2E-область-${String(stamp)}`;
+    const renamed = `${name}-renamed`;
+
+    await page.getByRole('button', { name: 'Добавить' }).click();
+    await page.getByLabel('Название').fill(name);
+    await page.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(page.getByRole('cell', { name })).toBeVisible();
+
+    await page
+      .getByRole('row', { name: new RegExp(name) })
+      .getByLabel('Переименовать область')
+      .click();
+    await page.getByLabel('Название').fill(renamed);
+    await page.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(page.getByRole('cell', { name: renamed })).toBeVisible();
+
+    await page
+      .getByRole('row', { name: new RegExp(renamed) })
+      .getByLabel('Удалить область')
+      .click();
+    await page.locator('.ant-modal-confirm').getByRole('button', { name: 'Удалить' }).click();
+    await expect(page.getByRole('cell', { name: renamed })).toHaveCount(0);
+  });
+
   test('журнал аудита показывает записи', async ({ page }) => {
     await login(page);
     await page.goto('/admin/audit-log');
