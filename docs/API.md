@@ -186,3 +186,26 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 - `publicProcedure` — доступно всем (гость);
 - `protectedProcedure` — требует сессию, в контексте появляется `ctx.user`;
 - `adminProcedure` — требует роль `ADMIN`.
+
+## Пост-MVP API (этапы 11–12)
+
+### tRPC
+
+- `idea.list` `{ page, pageSize, ideaTypeId?, authorId?, search?, sort, order }`
+- `idea.options` (авторизованные) — идеи для выбора в разработке
+- `idea.authors` — авторы идей для фильтра
+- `idea.bySlug` `{ slug }` — карточка (описание, PDF, связанные разработки, `canEdit`)
+- `idea.create` / `idea.update` / `idea.remove`
+- `idea.types` / `idea.saveType` (админ) / `idea.removeType` (админ)
+- `agentSetup.list` `{ page, pageSize, authorId?, os?, search?, sort, order }`
+- `agentSetup.options`, `agentSetup.authors`, `agentSetup.bySlug`
+- `agentSetup.create` / `agentSetup.update` / `agentSetup.remove`
+- `comment.*` и `customField.values/setValues` — вход `{ entityType, entitySlug }`
+- `comment.toggleLike` `{ id }` — лайк комментария
+- `customField.adminList` — все доп. поля (админка)
+
+### REST
+
+- `GET /api/ideas/export?...` — Excel по текущим фильтрам
+- `POST /api/files/upload` — поля `entityType` (`TASK|IDEA|AGENT_SETUP`), `entitySlug`, `file`
+  (для совместимости принимается `taskSlug`)

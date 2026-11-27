@@ -10,6 +10,7 @@ const ITEMS = [
   { key: '/admin/roles', label: 'Роли' },
   { key: '/admin/developments', label: 'Разработки' },
   { key: '/admin/categories', label: 'Категории' },
+  { key: '/admin/idea-types', label: 'Виды идей' },
   { key: '/admin/tags', label: 'Теги' },
   { key: '/admin/application-areas', label: 'Области применения' },
   { key: '/admin/custom-fields', label: 'Кастомные поля' },

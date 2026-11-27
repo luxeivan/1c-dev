@@ -44,9 +44,9 @@ export default async function TaskPage({ params }: PageProps) {
   const [links, areas, fields, fieldValues, comments, me] = await Promise.all([
     caller.link.list({ taskSlug: task.slug }),
     caller.applicationArea.list(),
-    caller.customField.fields(),
-    caller.customField.values({ taskSlug: task.slug }),
-    caller.comment.list({ taskSlug: task.slug }),
+    caller.customField.fields({ entityType: 'TASK' }),
+    caller.customField.values({ entityType: 'TASK', entitySlug: task.slug }),
+    caller.comment.list({ entityType: 'TASK', entitySlug: task.slug }),
     caller.auth.me(),
   ]);
 
@@ -121,6 +121,27 @@ export default async function TaskPage({ params }: PageProps) {
         />
       </Card>
 
+      {task.idea === null ? null : (
+        <Card title="Идея" style={{ marginBottom: 16 }}>
+          <Space direction="vertical" size={4}>
+            <Link href={`/ideas/${task.idea.slug}`}>
+              <strong>{task.idea.title}</strong>
+            </Link>
+            {task.idea.ideaTypeName === null ? null : (
+              <span className="text-secondary">{task.idea.ideaTypeName}</span>
+            )}
+          </Space>
+        </Card>
+      )}
+
+      {task.agentSetup === null ? null : (
+        <Card title="Настройки компьютера" style={{ marginBottom: 16 }}>
+          <Link href={`/agent-setups/${task.agentSetup.slug}`}>
+            <strong>{task.agentSetup.title}</strong>
+          </Link>
+        </Card>
+      )}
+
       {texts.length === 0 ? (
         <Card>
           <Empty description="Идея, промты и результаты пока не заполнены" />
@@ -189,7 +210,8 @@ export default async function TaskPage({ params }: PageProps) {
 
       <div style={{ marginTop: 16 }}>
         <CustomFieldEditor
-          taskSlug={task.slug}
+          entityType="TASK"
+          entitySlug={task.slug}
           fields={fields.map((field) => ({
             id: field.id,
             name: field.name,
@@ -204,13 +226,16 @@ export default async function TaskPage({ params }: PageProps) {
 
       <div style={{ marginTop: 16 }}>
         <CommentList
-          taskSlug={task.slug}
+          entityType="TASK"
+          entitySlug={task.slug}
           comments={comments.map((comment) => ({
             id: comment.id,
             body: comment.body,
             authorName: comment.authorName,
             createdAt: comment.createdAt.toISOString(),
             canEdit: comment.canEdit,
+            likesCount: comment.likesCount,
+            likedByMe: comment.likedByMe,
           }))}
           canComment={me !== null}
         />

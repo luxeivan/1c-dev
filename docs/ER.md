@@ -72,3 +72,23 @@ Session / Account / VerificationToken — стандартные таблицы 
 - `20260102000100_snake_case_indexes` + `20260102000300_snake_case_indexes_rest` — имена
   индексов/констрейнтов. Актуальность проверена `prisma migrate diff` (пусто).
 - Правило: миграции не редактируются после применения; изменения — новой миграцией.
+
+## Пост-MVP: идеи, настройки компьютера, полиморфные связи (этапы 11–12)
+
+- `enum EntityKind { TASK, IDEA, AGENT_SETUP }` — тип владельца для вложений, комментариев,
+  доп. полей, лайков и просмотров.
+- `idea_types` (`IdeaType`) — справочник «Вид идеи» (админка).
+- `ideas` (`Idea`): `slug` (unique), `title`, `description` (Markdown), `pdf_attachment_id?`,
+  `idea_type_id?`, `author_id`, `is_public`, `created_at`, `updated_at`, `deleted_at?`.
+- `agent_setups` (`AgentSetup`): `slug` (unique), `title`, `os`, `ai_model`, `integrator_url`,
+  `description`, `programs`/`skills`/`config_files` (JSONB, `[{ name, url }]`),
+  `pdf_attachment_id?`, `author_id`, `is_public`, таймстемпы, `deleted_at?`.
+- `tasks.idea_id?` → `ideas`, `tasks.agent_setup_id?` → `agent_setups` (ON DELETE SET NULL).
+- `attachments`, `comments`, `custom_field_values`: `task_id` переименован в `entity_id`,
+  добавлен `entity_type` (значения существующих строк — `TASK`).
+- `custom_fields.entity_type` — область действия поля; уникальность значения:
+  `(custom_field_id, entity_type, entity_id)`.
+- `likes` / `views` — `unique(user_id, entity_type, entity_id)`; `comment_likes` —
+  `unique(user_id, comment_id)`.
+
+Миграции: `20260110000000_ideas_generic_entities`, `20260110120000_agent_setups`.

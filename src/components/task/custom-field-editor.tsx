@@ -31,7 +31,8 @@ export type CustomFieldDef = {
 export type CustomFieldValueRow = { customFieldId: string; value: unknown };
 
 type Props = {
-  taskSlug: string;
+  entityType?: 'TASK' | 'IDEA' | 'AGENT_SETUP';
+  entitySlug: string;
   fields: CustomFieldDef[];
   values: CustomFieldValueRow[];
   canEdit: boolean;
@@ -58,7 +59,13 @@ function displayValue(value: unknown): string {
 }
 
 /** Кастомные поля разработки (§4.2): значения валидируются по типу поля на сервере. */
-export function CustomFieldEditor({ taskSlug, fields, values, canEdit }: Props) {
+export function CustomFieldEditor({
+  entityType = 'TASK',
+  entitySlug,
+  fields,
+  values,
+  canEdit,
+}: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
   const byId = new Map(values.map((item) => [item.customFieldId, item.value]));
@@ -79,7 +86,8 @@ export function CustomFieldEditor({ taskSlug, fields, values, canEdit }: Props) 
   const onSave = async (): Promise<void> => {
     try {
       await setValues.mutateAsync({
-        taskSlug,
+        entityType,
+        entitySlug,
         values: fields.map((field) => ({
           customFieldId: field.id,
           value: draft[field.id] ?? null,

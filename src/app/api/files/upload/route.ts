@@ -1,19 +1,25 @@
 import { getServerSession } from 'next-auth';
 
 import { logger } from '@/lib/logger';
+import { entityKindSchema } from '@/lib/validators/entity';
 import { authOptions } from '@/server/auth/options';
 import { isAppError } from '@/server/errors';
-import { uploadAttachment } from '@/server/services/attachment.service';
+import { uploadEntityAttachment } from '@/server/services/attachment.service';
 import { getUploadSettings } from '@/server/services/setting.service';
 import { viewerOf } from '@/server/trpc/viewer';
 
 export const dynamic = 'force-dynamic';
 
-type UploadBody = { taskSlug: unknown; file: unknown };
+type UploadBody = {
+  taskSlug: unknown;
+  entityType: unknown;
+  entitySlug: unknown;
+  file: unknown;
+};
 
 /**
- * Загрузка файла результата: `POST /api/files/upload` (multipart/form-data, поля `taskSlug`, `file`).
- * Ограничения размера берутся из `Setting`/env (§7.6).
+ * Загрузка файла: `POST /api/files/upload` (multipart/form-data, поля `entityType` + `entitySlug`
+ * либо устаревшее `taskSlug`, и `file`). Ограничения размера — из `Setting`/env (§7.6).
  */
 export async function POST(request: Request): Promise<Response> {
   const session = await getServerSession(authOptions);
@@ -31,10 +37,30 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: 'Ожидался multipart/form-data' }, { status: 400 });
   }
 
-  const body: UploadBody = { taskSlug: form.get('taskSlug'), file: form.get('file') };
+  const body: UploadBody = {
+    taskSlug: form.get('taskSlug'),
+    entityType: form.get('entityType'),
+    entitySlug: form.get('entitySlug'),
+    file: form.get('file'),
+  };
 
-  if (typeof body.taskSlug !== 'string' || body.taskSlug === '') {
-    return Response.json({ error: 'Не указана разработка' }, { status: 400 });
+  const parsedKind =
+    body.entityType === null || body.entityType === undefined
+      ? ({ success: true, data: 'TASK' } as const)
+      : entityKindSchema.safeParse(body.entityType);
+  const entitySlug =
+    typeof body.entitySlug === 'string' && body.entitySlug !== ''
+      ? body.entitySlug
+      : typeof body.taskSlug === 'string'
+        ? body.taskSlug
+        : '';
+
+  if (!parsedKind.success) {
+    return Response.json({ error: 'Неизвестный тип сущности' }, { status: 400 });
+  }
+
+  if (entitySlug === '') {
+    return Response.json({ error: 'Не указана сущность' }, { status: 400 });
   }
 
   if (!(body.file instanceof File)) {
@@ -52,9 +78,10 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const data = Buffer.from(await body.file.arrayBuffer());
-    const result = await uploadAttachment(
+    const result = await uploadEntityAttachment(
       {
-        taskSlug: body.taskSlug,
+        entityType: parsedKind.data,
+        entitySlug,
         originalName: body.file.name,
         mimeType: body.file.type === '' ? 'application/octet-stream' : body.file.type,
         data,
@@ -68,7 +95,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ error: error.message }, { status: error.httpStatus });
     }
 
-    logger.error({ err: error, taskSlug: body.taskSlug }, 'Не удалось загрузить файл');
+    logger.error({ err: error, entitySlug }, 'Не удалось загрузить файл');
 
     return Response.json({ error: 'Не удалось загрузить файл' }, { status: 500 });
   }

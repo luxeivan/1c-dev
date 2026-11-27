@@ -19,11 +19,22 @@ const TASK_DETAIL_SELECT = {
   status: true,
   isPublic: true,
   authorId: true,
+  ideaId: true,
+  agentSetupId: true,
   deletedAt: true,
   createdAt: true,
   updatedAt: true,
   author: { select: { id: true, name: true, email: true } },
   category: { select: { id: true, name: true } },
+  idea: {
+    select: {
+      slug: true,
+      title: true,
+      isPublic: true,
+      ideaType: { select: { name: true } },
+    },
+  },
+  agentSetup: { select: { slug: true, title: true, isPublic: true } },
   tags: { select: { tag: { select: { id: true, name: true, slug: true } } } },
   _count: { select: { elements: true } },
   elements: {
@@ -98,6 +109,8 @@ export async function createTask(input: TaskCreateInput, author: ActionUser) {
       isPublic: input.isPublic,
       authorId: author.id,
       categoryId: input.categoryId,
+      ideaId: input.ideaId,
+      agentSetupId: input.agentSetupId,
       tags: {
         create: input.tagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })),
       },
@@ -166,6 +179,15 @@ export async function updateTask(input: TaskUpdateInput, user: ActionUser) {
       input.categoryId === null ? { disconnect: true } : { connect: { id: input.categoryId } };
   }
 
+  if (input.ideaId !== undefined) {
+    data.idea = input.ideaId === null ? { disconnect: true } : { connect: { id: input.ideaId } };
+  }
+
+  if (input.agentSetupId !== undefined) {
+    data.agentSetup =
+      input.agentSetupId === null ? { disconnect: true } : { connect: { id: input.agentSetupId } };
+  }
+
   if (input.tagIds !== undefined) {
     data.tags = {
       deleteMany: {},
@@ -179,9 +201,9 @@ export async function updateTask(input: TaskUpdateInput, user: ActionUser) {
     select: { id: true, slug: true, isPublic: true, status: true, authorId: true },
   });
 
-  const changedFields = (['title', 'status', 'isPublic', 'categoryId', 'tagIds'] as const).filter(
-    (field) => input[field] !== undefined,
-  );
+  const changedFields = (
+    ['title', 'status', 'isPublic', 'categoryId', 'ideaId', 'agentSetupId', 'tagIds'] as const
+  ).filter((field) => input[field] !== undefined);
 
   await writeAuditLog({
     userId: user.id,

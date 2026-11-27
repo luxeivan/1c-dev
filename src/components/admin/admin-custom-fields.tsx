@@ -24,8 +24,17 @@ import {
   type CustomFieldTypeValue,
 } from '@/lib/validators/task-extras';
 
+type EntityKindValue = 'TASK' | 'IDEA' | 'AGENT_SETUP';
+
+const ENTITY_OPTIONS: { value: EntityKindValue; label: string }[] = [
+  { value: 'TASK', label: 'Разработки' },
+  { value: 'IDEA', label: 'Идеи' },
+  { value: 'AGENT_SETUP', label: 'Настройки компьютера' },
+];
+
 type FieldRow = {
   id: string;
+  entityType: EntityKindValue;
   name: string;
   slug: string;
   type: CustomFieldTypeValue;
@@ -35,6 +44,7 @@ type FieldRow = {
 };
 
 type FormValues = {
+  entityType: EntityKindValue;
   name: string;
   type: CustomFieldTypeValue;
   options: string[];
@@ -51,13 +61,14 @@ export function AdminCustomFields() {
   const [open, setOpen] = useState(false);
   const type = Form.useWatch('type', form);
 
-  const list = trpc.customField.fields.useQuery();
+  const list = trpc.customField.adminList.useQuery();
   const save = trpc.customField.save.useMutation();
   const remove = trpc.customField.remove.useMutation();
 
   const openCreate = (): void => {
     setEditing(null);
     form.setFieldsValue({
+      entityType: 'TASK',
       name: '',
       type: 'TEXT',
       options: [],
@@ -70,6 +81,7 @@ export function AdminCustomFields() {
   const openEdit = (row: FieldRow): void => {
     setEditing(row);
     form.setFieldsValue({
+      entityType: row.entityType,
       name: row.name,
       type: row.type,
       options: row.options,
@@ -85,6 +97,7 @@ export function AdminCustomFields() {
     try {
       await save.mutateAsync({
         ...(editing === null ? {} : { id: editing.id }),
+        entityType: values.entityType,
         name: values.name,
         type: values.type,
         options: values.type === 'SELECT' ? values.options : [],
@@ -93,7 +106,7 @@ export function AdminCustomFields() {
       });
       message.success('Поле сохранено');
       setOpen(false);
-      await utils.customField.fields.invalidate();
+      await utils.customField.adminList.invalidate();
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Не удалось сохранить поле');
     }
@@ -110,7 +123,7 @@ export function AdminCustomFields() {
         try {
           await remove.mutateAsync({ id: row.id });
           message.success('Поле удалено');
-          await utils.customField.fields.invalidate();
+          await utils.customField.adminList.invalidate();
         } catch (error) {
           message.error(error instanceof Error ? error.message : 'Не удалось удалить поле');
         }
@@ -134,6 +147,14 @@ export function AdminCustomFields() {
         dataSource={list.data ?? []}
         pagination={false}
         columns={[
+          {
+            title: 'Область',
+            key: 'entityType',
+            width: 170,
+            render: (_value, row) =>
+              ENTITY_OPTIONS.find((option) => option.value === row.entityType)?.label ??
+              row.entityType,
+          },
           { title: 'Название', dataIndex: 'name' },
           {
             title: 'Тип',
@@ -182,6 +203,9 @@ export function AdminCustomFields() {
         onCancel={() => setOpen(false)}
       >
         <Form form={form} layout="vertical">
+          <Form.Item name="entityType" label="Область применения" rules={[{ required: true }]}>
+            <Select options={ENTITY_OPTIONS} />
+          </Form.Item>
           <Form.Item
             name="name"
             label="Название"

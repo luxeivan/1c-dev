@@ -51,6 +51,7 @@ export const applicationAreaReviewSchema = z.object({
 export const customFieldInputSchema = z
   .object({
     id: id.optional(),
+    entityType: z.enum(['TASK', 'IDEA', 'AGENT_SETUP']).default('TASK'),
     name: z.string().trim().min(2).max(120),
     type: z.enum(CUSTOM_FIELD_TYPES),
     options: z.array(z.string().trim().min(1).max(120)).max(50).default([]),

@@ -78,6 +78,8 @@ describe('taskCreateSchema', () => {
       status: 'DRAFT',
       isPublic: false,
       categoryId: null,
+      ideaId: null,
+      agentSetupId: null,
       tagIds: [],
     });
   });

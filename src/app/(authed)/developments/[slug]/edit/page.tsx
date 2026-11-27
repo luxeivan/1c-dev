@@ -37,15 +37,18 @@ export default async function EditTaskPage({ params }: PageProps) {
     redirect(`/developments/${task.slug}`);
   }
 
-  const [categories, tags, elements, links, areas, fields, fieldValues] = await Promise.all([
-    caller.category.list(),
-    caller.tag.list(),
-    caller.element.list({ taskSlug: task.slug }),
-    caller.link.list({ taskSlug: task.slug }),
-    caller.applicationArea.list(),
-    caller.customField.fields(),
-    caller.customField.values({ taskSlug: task.slug }),
-  ]);
+  const [categories, tags, ideas, setups, elements, links, areas, fields, fieldValues] =
+    await Promise.all([
+      caller.category.list(),
+      caller.tag.list(),
+      caller.idea.options(),
+      caller.agentSetup.options(),
+      caller.element.list({ taskSlug: task.slug }),
+      caller.link.list({ taskSlug: task.slug }),
+      caller.applicationArea.list(),
+      caller.customField.fields({ entityType: 'TASK' }),
+      caller.customField.values({ entityType: 'TASK', entitySlug: task.slug }),
+    ]);
 
   const idea = elements.find((element) => element.kind === 'IDEA');
   const extra = elements.find((element) => element.kind === 'EXTRA_DESC');
@@ -129,7 +132,8 @@ export default async function EditTaskPage({ params }: PageProps) {
           canEdit={task.canEdit}
         />
         <CustomFieldEditor
-          taskSlug={task.slug}
+          entityType="TASK"
+          entitySlug={task.slug}
           fields={fields.map((field) => ({
             id: field.id,
             name: field.name,
@@ -150,10 +154,14 @@ export default async function EditTaskPage({ params }: PageProps) {
           status: task.status,
           isPublic: task.isPublic,
           categoryId: task.categoryId,
+          ideaId: task.ideaId,
+          agentSetupId: task.agentSetupId,
           tagIds: task.tags.map((tag) => tag.id),
         }}
         categories={categories.map((category) => ({ id: category.id, name: category.name }))}
         tags={tags.map((tag) => ({ id: tag.id, name: tag.name }))}
+        ideas={ideas.map((idea) => ({ id: idea.id, title: idea.title }))}
+        setups={setups.map((setup) => ({ id: setup.id, title: setup.title }))}
       />
     </section>
   );

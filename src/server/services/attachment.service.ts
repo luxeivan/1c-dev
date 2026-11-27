@@ -8,8 +8,15 @@ import { fileExtension, validateUpload } from '@/lib/utils/files';
 import { checkMagicBytes } from '@/lib/utils/magic-bytes';
 import { prisma } from '@/server/db';
 import { AppError } from '@/server/errors';
-import { canEditTask, canViewTask } from '@/server/middleware/rbac';
 import { writeAuditLog } from '@/server/services/audit.service';
+import {
+  canViewEntity,
+  ENTITY_KIND_LABELS,
+  findEntityById,
+  requireEntityForEdit,
+  requireEntityForView,
+  type EntityKindValue,
+} from '@/server/services/entity-access';
 import { getUploadSettings } from '@/server/services/setting.service';
 import type { ActionUser } from '@/server/services/task.service';
 import { getStorage } from '@/server/storage/local';
@@ -26,8 +33,16 @@ export type AttachmentInfo = {
 
 export type UploadResult = {
   attachment: AttachmentInfo;
-  /** true, если такой же файл (по checksum) уже был в разработке и переиспользован. */
+  /** true, если такой же файл (по checksum) уже был у сущности и переиспользован. */
   deduplicated: boolean;
+};
+
+export type UploadInput = {
+  entityType: EntityKindValue;
+  entitySlug: string;
+  originalName: string;
+  mimeType: string;
+  data: Buffer;
 };
 
 const ATTACHMENT_SELECT = {
@@ -62,37 +77,15 @@ function toInfo(row: AttachmentRow): AttachmentInfo {
   };
 }
 
-async function loadTaskForAccess(taskSlug: string, user: ActionUser) {
-  const task = await prisma.task.findUnique({
-    where: { slug: taskSlug },
-    select: { id: true, slug: true, authorId: true, isPublic: true, status: true, deletedAt: true },
-  });
-
-  if (task === null) {
-    throw new AppError('NOT_FOUND', 'Разработка не найдена');
-  }
-
-  if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на изменение разработки');
-  }
-
-  return task;
-}
-
 /**
  * Загрузка файла (§7.6): проверка расширения/размера/magic bytes,
- * дедупликация по checksum в рамках разработки, запись в локальное хранилище.
+ * дедупликация по checksum в рамках сущности, запись в локальное хранилище.
  */
-export async function uploadAttachment(
-  input: {
-    taskSlug: string;
-    originalName: string;
-    mimeType: string;
-    data: Buffer;
-  },
+export async function uploadEntityAttachment(
+  input: UploadInput,
   user: ActionUser,
 ): Promise<UploadResult> {
-  const task = await loadTaskForAccess(input.taskSlug, user);
+  const entity = await requireEntityForEdit(input.entityType, input.entitySlug, user);
   const settings = await getUploadSettings();
 
   const validation = validateUpload(
@@ -112,13 +105,18 @@ export async function uploadAttachment(
 
   const fileChecksum = checksum(input.data);
   const existing = await prisma.attachment.findFirst({
-    where: { taskId: task.id, checksum: fileChecksum, deletedAt: null },
+    where: {
+      entityType: input.entityType,
+      entityId: entity.id,
+      checksum: fileChecksum,
+      deletedAt: null,
+    },
     select: ATTACHMENT_SELECT,
   });
 
   if (existing !== null) {
     logger.debug(
-      { taskSlug: task.slug, attachmentId: existing.id },
+      { entityType: input.entityType, entitySlug: entity.slug, attachmentId: existing.id },
       'Файл с таким checksum уже есть — переиспользуем',
     );
 
@@ -126,13 +124,14 @@ export async function uploadAttachment(
   }
 
   const extension = fileExtension(input.originalName);
-  const storagePath = `${task.id}/${randomUUID()}.${extension}`;
+  const storagePath = `${entity.id}/${randomUUID()}.${extension}`;
 
   await getStorage().put(storagePath, input.data);
 
   const created = await prisma.attachment.create({
     data: {
-      taskId: task.id,
+      entityType: input.entityType,
+      entityId: entity.id,
       filename: storagePath.split('/').at(-1) ?? storagePath,
       originalName: input.originalName,
       mimeType: input.mimeType,
@@ -149,32 +148,35 @@ export async function uploadAttachment(
     entityType: 'Attachment',
     entityId: created.id,
     action: 'CREATE',
-    payload: { taskSlug: task.slug, originalName: created.originalName, size: created.size },
+    payload: {
+      entityType: input.entityType,
+      entitySlug: entity.slug,
+      originalName: created.originalName,
+      size: created.size,
+    },
   });
 
   return { attachment: toInfo(created), deduplicated: false };
 }
 
-/** Активные вложения разработки (для страницы результатов и карточки). */
-export async function listTaskAttachments(
-  taskSlug: string,
+/** Загрузка вложения в разработку (совместимый вызов для существующих форм). */
+export async function uploadAttachment(
+  input: { taskSlug: string; originalName: string; mimeType: string; data: Buffer },
+  user: ActionUser,
+): Promise<UploadResult> {
+  return uploadEntityAttachment({ ...input, entityType: 'TASK', entitySlug: input.taskSlug }, user);
+}
+
+/** Активные вложения сущности. */
+export async function listEntityAttachments(
+  entityType: EntityKindValue,
+  entitySlug: string,
   viewer: ActionUser | null,
 ): Promise<AttachmentInfo[]> {
-  const task = await prisma.task.findUnique({
-    where: { slug: taskSlug },
-    select: { id: true, authorId: true, isPublic: true, status: true, deletedAt: true },
-  });
-
-  if (task === null) {
-    throw new AppError('NOT_FOUND', 'Разработка не найдена');
-  }
-
-  if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Разработка недоступна');
-  }
+  const entity = await requireEntityForView(entityType, entitySlug, viewer);
 
   const rows = await prisma.attachment.findMany({
-    where: { taskId: task.id, deletedAt: null },
+    where: { entityType, entityId: entity.id, deletedAt: null },
     orderBy: { createdAt: 'desc' },
     select: ATTACHMENT_SELECT,
   });
@@ -182,9 +184,18 @@ export async function listTaskAttachments(
   return rows.map(toInfo);
 }
 
-/** Вложения из payload ревизии RESULT с проверкой, что они принадлежат разработке. */
+/** Активные вложения разработки (для страницы результатов и карточки). */
+export async function listTaskAttachments(
+  taskSlug: string,
+  viewer: ActionUser | null,
+): Promise<AttachmentInfo[]> {
+  return listEntityAttachments('TASK', taskSlug, viewer);
+}
+
+/** Вложения из payload ревизии RESULT с проверкой, что они принадлежат сущности. */
 export async function loadAttachmentsByIds(
-  taskId: string,
+  entityType: EntityKindValue,
+  entityId: string,
   ids: readonly string[],
 ): Promise<AttachmentInfo[]> {
   if (ids.length === 0) {
@@ -192,7 +203,7 @@ export async function loadAttachmentsByIds(
   }
 
   const rows = await prisma.attachment.findMany({
-    where: { taskId, id: { in: [...ids] }, deletedAt: null },
+    where: { entityType, entityId, id: { in: [...ids] }, deletedAt: null },
     select: ATTACHMENT_SELECT,
   });
 
@@ -201,19 +212,12 @@ export async function loadAttachmentsByIds(
   return ids.map((id) => byId.get(id)).filter((item): item is AttachmentInfo => item !== undefined);
 }
 
-/** Файл для скачивания с проверкой видимости разработки (§7.6). */
+/** Файл для скачивания с проверкой видимости сущности-владельца (§7.6). */
 export async function getAttachmentForDownload(
   id: string,
   viewer: ActionUser | null,
 ): Promise<{ attachment: Attachment; data: Buffer }> {
-  const attachment = await prisma.attachment.findUnique({
-    where: { id },
-    include: {
-      task: {
-        select: { id: true, authorId: true, isPublic: true, status: true, deletedAt: true },
-      },
-    },
-  });
+  const attachment = await prisma.attachment.findUnique({ where: { id } });
 
   if (attachment === null) {
     throw new AppError('NOT_FOUND', 'Файл не найден');
@@ -223,11 +227,31 @@ export async function getAttachmentForDownload(
     throw new AppError('NOT_FOUND', 'Файл не найден');
   }
 
-  if (!canViewTask(viewer, attachment.task)) {
-    throw new AppError('FORBIDDEN', 'Файл недоступен');
+  const entity = await findEntityById(attachment.entityType, attachment.entityId);
+
+  if (entity === null) {
+    throw new AppError('NOT_FOUND', 'Файл не найден');
+  }
+
+  if (!canViewEntity(viewer, entity)) {
+    throw new AppError('FORBIDDEN', `${ENTITY_KIND_LABELS[attachment.entityType]} недоступна`);
   }
 
   const data = await getStorage().get(attachment.storagePath);
 
   return { attachment, data };
+}
+
+/** Найти активное вложение сущности по id (для привязки PDF/картинок). */
+export async function findEntityAttachment(
+  entityType: EntityKindValue,
+  entityId: string,
+  id: string,
+): Promise<AttachmentInfo | null> {
+  const row = await prisma.attachment.findFirst({
+    where: { id, entityType, entityId, deletedAt: null },
+    select: ATTACHMENT_SELECT,
+  });
+
+  return row === null ? null : toInfo(row);
 }

@@ -50,6 +50,8 @@ export const taskCreateSchema = z.object({
   status: z.enum(TASK_STATUSES).default('DRAFT'),
   isPublic: z.boolean().default(false),
   categoryId: id.nullable().default(null),
+  ideaId: id.nullable().default(null),
+  agentSetupId: id.nullable().default(null),
   tagIds: z.array(id).max(10, 'Не больше 10 тегов').default([]),
 });
 
@@ -66,6 +68,8 @@ export const taskUpdateSchema = z.object({
   status: z.enum(TASK_STATUSES).optional(),
   isPublic: z.boolean().optional(),
   categoryId: id.nullable().optional(),
+  ideaId: id.nullable().optional(),
+  agentSetupId: id.nullable().optional(),
   tagIds: z.array(id).max(10, 'Не больше 10 тегов').optional(),
 });
 

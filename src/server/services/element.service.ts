@@ -172,7 +172,7 @@ export async function listTaskElements(
         .flatMap((element) => attachmentIdsFrom(element.revisions[0]?.payload)),
     ),
   ];
-  const attachments = await loadAttachmentsByIds(task.id, attachmentIds);
+  const attachments = await loadAttachmentsByIds('TASK', task.id, attachmentIds);
   const attachmentsById = new Map(attachments.map((item) => [item.id, item]));
 
   return elements.map((element) => {
@@ -222,7 +222,7 @@ export async function saveElementRevision(
     const ids = [...new Set((parsed.data as ResultPayload).attachmentIds)];
 
     if (ids.length > 0) {
-      const attachments = await loadAttachmentsByIds(task.id, ids);
+      const attachments = await loadAttachmentsByIds('TASK', task.id, ids);
 
       if (attachments.length !== ids.length) {
         throw new AppError('VALIDATION', 'Файлы результата не найдены в этой разработке');
