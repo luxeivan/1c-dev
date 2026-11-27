@@ -14,6 +14,8 @@ export type TaskFormValues = {
   status: TaskStatusValue;
   isPublic: boolean;
   categoryId: string | null;
+  ideaId: string | null;
+  agentSetupId: string | null;
   tagIds: string[];
 };
 
@@ -22,6 +24,8 @@ type Props = {
   initial?: TaskFormValues & { slug: string };
   categories: { id: string; name: string }[];
   tags: { id: string; name: string }[];
+  ideas: { id: string; title: string }[];
+  setups: { id: string; title: string }[];
 };
 
 const DEFAULT_VALUES: TaskFormValues = {
@@ -29,10 +33,12 @@ const DEFAULT_VALUES: TaskFormValues = {
   status: 'DRAFT',
   isPublic: false,
   categoryId: null,
+  ideaId: null,
+  agentSetupId: null,
   tagIds: [],
 };
 
-export function TaskForm({ mode, initial, categories, tags }: Props) {
+export function TaskForm({ mode, initial, categories, tags, ideas, setups }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
   const [form] = Form.useForm<TaskFormValues>();
@@ -52,6 +58,8 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
           status: values.status,
           isPublic: values.isPublic,
           categoryId: values.categoryId ?? null,
+          ideaId: values.ideaId ?? null,
+          agentSetupId: values.agentSetupId ?? null,
           tagIds: values.tagIds,
         });
 
@@ -72,6 +80,8 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
         status: values.status,
         isPublic: values.isPublic,
         categoryId: values.categoryId ?? null,
+        ideaId: values.ideaId ?? null,
+        agentSetupId: values.agentSetupId ?? null,
         tagIds: values.tagIds,
       });
 
@@ -144,6 +154,26 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
               allowClear
               placeholder="Без категории"
               options={categories.map((category) => ({ value: category.id, label: category.name }))}
+            />
+          </Form.Item>
+
+          <Form.Item label="Идея" name="ideaId" style={{ minWidth: 280 }}>
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="Без идеи"
+              options={ideas.map((idea) => ({ value: idea.id, label: idea.title }))}
+            />
+          </Form.Item>
+
+          <Form.Item label="Настройки компьютера" name="agentSetupId" style={{ minWidth: 280 }}>
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="Без настройки"
+              options={setups.map((setup) => ({ value: setup.id, label: setup.title }))}
             />
           </Form.Item>
 

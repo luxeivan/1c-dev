@@ -4,6 +4,7 @@ import { coerceValue, type CustomFieldInfo } from '@/server/services/customField
 
 function field(overrides: Partial<CustomFieldInfo> = {}): CustomFieldInfo {
   return {
+    entityType: 'TASK' as const,
     id: 'f1',
     name: 'Поле',
     slug: 'pole',

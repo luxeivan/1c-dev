@@ -129,6 +129,18 @@ export const taskRouter = router({
       return {
         ...toTaskListItem(task, viewer),
         canEdit: viewer !== null && canEditTask(viewer, task),
+        ideaId: task.ideaId,
+        idea:
+          task.idea === null
+            ? null
+            : {
+                slug: task.idea.slug,
+                title: task.idea.title,
+                isPublic: task.idea.isPublic,
+                ideaTypeName: task.idea.ideaType?.name ?? null,
+              },
+        agentSetupId: task.agentSetupId,
+        agentSetup: task.agentSetup,
         elements: task.elements.map((element) => ({
           id: element.id,
           kind: element.kind,

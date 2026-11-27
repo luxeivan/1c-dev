@@ -196,6 +196,33 @@ AuditAction  CREATE | UPDATE | DELETE | RESTORE | LOGIN | LOGOUT | PUBLISH | UNP
 - **Notification** (для toast-истории; email — Phase 2): `id, userId, kind, payload (Json), isRead, createdAt`
 - **Session / Account / VerificationToken** — стандартные Auth.js-таблицы (Prisma adapter).
 
+### 4.2.1. Пост-MVP: идеи, настройки компьютера, полиморфные связи
+
+```
+enum EntityKind { TASK | IDEA | AGENT_SETUP }
+
+IdeaType   { id, name, slug (unique), sortOrder, createdAt }
+Idea       { id, slug (unique), title, description, pdfAttachmentId?, ideaTypeId?,
+             authorId, isPublic, createdAt, updatedAt, deletedAt? }
+Task       { ... ideaId? → Idea, agentSetupId? → AgentSetup }   # оба поля опциональны
+AgentSetup { id, slug (unique), title, os, aiModel, integratorUrl, description,
+             programs Json, skills Json, configFiles Json, pdfAttachmentId?,
+             authorId, isPublic, createdAt, updatedAt, deletedAt? }
+             # programs/skills/configFiles: [{ name, url }]
+Attachment       { entityType EntityKind, entityId }   # было taskId
+Comment          { entityType EntityKind, entityId }   # было taskId
+CustomField      { entityType EntityKind }             # область действия поля
+CustomFieldValue { customFieldId, entityType, entityId, value }  # unique(field, type, id)
+Like             { userId, entityType, entityId }      # unique(user, type, id)
+View             { userId, entityType, entityId, viewedAt }  # unique(user, type, id)
+CommentLike      { userId, commentId }                 # unique(user, comment)
+```
+
+- Связь «Идея → Разработки» — 1:N (`Task.ideaId`), у разработки идея опциональна.
+- У «Идеи» есть справочник «Вид идеи» (админка) и необязательный PDF.
+- Видимость идей/настроек: как у разработок (`isPublic` + soft-delete), без статуса «Черновик».
+- Доп. поля настраиваются по областям (разработки / идеи / настройки компьютера).
+
 ### 4.3. Инварианты
 
 1. `Task.authorId` — владелец. Удалять может автор или админ. Soft-delete.
@@ -440,6 +467,19 @@ LOG_LEVEL=info
 - [x] **Этап 9 — Поиск и экспорт.** ILIKE-поиск с debounce, экспорт в Excel с учётом фильтров.
 - [x] **Этап 10 — E2E, CI, прод.** Playwright smoke, GitHub Actions, автообновление сертификата,
   бэкапы, приёмочные сценарии §14.
+
+### Пост-MVP (по `task.md` от 2026-01-10, см. `docs/SPEC-new-sections.md`)
+
+- [x] **Этап 11 — «Идеи».** Сущность `Idea` (+ справочник «Вид идеи»), связь `Task.ideaId` (1:N,
+  опционально), миграция существующих текстовых идей, список/карточка/фильтры.
+- [x] **Этап 12 — «Настройки компьютера с агентом».** Сущность `AgentSetup` (ОС, модель ИИ,
+  адрес интегратора, вложенные списки, PDF), список/карточка/фильтры.
+- [ ] **Этап 13 — Область применения в разработках.** Мультиселект в карточке, фильтр списка,
+  полный CRUD областей в админке.
+- [ ] **Этап 14 — Лайки и просмотры.** Полиморфные `Like`/`View` для трёх разделов, счётчики,
+  «глаз» с журналом «кто и когда».
+- [ ] **Этап 15 — Комментарии и картинки.** Комментарии для «Идей» и «Настроек компьютера» с
+  лайками, вставка изображений в описания и комментарии, доп. поля для новых разделов.
 
 ### Отклонения/дополнения whitelist (требуют подтверждения владельца)
 

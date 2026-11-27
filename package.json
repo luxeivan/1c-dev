@@ -22,7 +22,8 @@
     "prisma:migrate": "prisma migrate deploy && prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "migrate:ideas": "tsx scripts/migrate-ideas.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -3,12 +3,17 @@ import { Prisma, type CustomField, type CustomFieldType } from '@prisma/client';
 import { slugify, uniqueSlug } from '@/lib/utils/slug';
 import { prisma } from '@/server/db';
 import { AppError } from '@/server/errors';
-import { canEditTask, canViewTask } from '@/server/middleware/rbac';
 import { writeAuditLog } from '@/server/services/audit.service';
+import {
+  requireEntityForEdit,
+  requireEntityForView,
+  type EntityKindValue,
+} from '@/server/services/entity-access';
 import type { ActionUser } from '@/server/services/task.service';
 
 export type CustomFieldInfo = {
   id: string;
+  entityType: EntityKindValue;
   name: string;
   slug: string;
   type: CustomFieldType;
@@ -22,15 +27,6 @@ export type CustomFieldValueInfo = {
   value: unknown;
 };
 
-const TASK_ACCESS_SELECT = {
-  id: true,
-  slug: true,
-  authorId: true,
-  isPublic: true,
-  status: true,
-  deletedAt: true,
-} as const;
-
 function readOptions(options: Prisma.JsonValue): string[] {
   if (!Array.isArray(options)) {
     return [];
@@ -42,6 +38,7 @@ function readOptions(options: Prisma.JsonValue): string[] {
 export function toFieldInfo(field: CustomField): CustomFieldInfo {
   return {
     id: field.id,
+    entityType: field.entityType,
     name: field.name,
     slug: field.slug,
     type: field.type,
@@ -51,8 +48,20 @@ export function toFieldInfo(field: CustomField): CustomFieldInfo {
   };
 }
 
-export async function listCustomFields(): Promise<CustomFieldInfo[]> {
+/** Все доп. поля (админка): по всем областям применения. */
+export async function listAllCustomFields(): Promise<CustomFieldInfo[]> {
   const fields = await prisma.customField.findMany({
+    orderBy: [{ entityType: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
+  });
+
+  return fields.map(toFieldInfo);
+}
+
+export async function listCustomFields(
+  entityType: EntityKindValue = 'TASK',
+): Promise<CustomFieldInfo[]> {
+  const fields = await prisma.customField.findMany({
+    where: { entityType },
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
   });
 
@@ -117,52 +126,53 @@ export function coerceValue(
   }
 }
 
-/** Значения кастомных полей разработки. */
-export async function getTaskCustomValues(
-  taskSlug: string,
+/** Значения кастомных полей сущности. */
+export async function getEntityCustomValues(
+  entityType: EntityKindValue,
+  entitySlug: string,
   viewer: ActionUser | null,
 ): Promise<CustomFieldValueInfo[]> {
-  const task = await prisma.task.findUnique({
-    where: { slug: taskSlug },
-    select: TASK_ACCESS_SELECT,
+  const entity = await requireEntityForView(entityType, entitySlug, viewer);
+
+  const fields = await prisma.customField.findMany({
+    where: { entityType },
+    select: { id: true },
   });
 
-  if (task === null) {
-    throw new AppError('NOT_FOUND', 'Разработка не найдена');
-  }
-
-  if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Разработка недоступна');
+  if (fields.length === 0) {
+    return [];
   }
 
   const values = await prisma.customFieldValue.findMany({
-    where: { taskId: task.id },
+    where: {
+      entityType,
+      entityId: entity.id,
+      customFieldId: { in: fields.map((field) => field.id) },
+    },
     select: { customFieldId: true, value: true },
   });
 
   return values.map((value) => ({ customFieldId: value.customFieldId, value: value.value }));
 }
 
-/** Сохранение значений: пустые удаляются, остальные upsert-ятся. */
-export async function setTaskCustomValues(
+/** Значения кастомных полей разработки. */
+export function getTaskCustomValues(
   taskSlug: string,
+  viewer: ActionUser | null,
+): Promise<CustomFieldValueInfo[]> {
+  return getEntityCustomValues('TASK', taskSlug, viewer);
+}
+
+/** Сохранение значений: пустые удаляются, остальные upsert-ятся. */
+export async function setEntityCustomValues(
+  entityType: EntityKindValue,
+  entitySlug: string,
   values: { customFieldId: string; value: unknown }[],
   user: ActionUser,
 ): Promise<CustomFieldValueInfo[]> {
-  const task = await prisma.task.findUnique({
-    where: { slug: taskSlug },
-    select: TASK_ACCESS_SELECT,
-  });
+  const entity = await requireEntityForEdit(entityType, entitySlug, user);
 
-  if (task === null) {
-    throw new AppError('NOT_FOUND', 'Разработка не найдена');
-  }
-
-  if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
-  }
-
-  const fields = await prisma.customField.findMany();
+  const fields = await prisma.customField.findMany({ where: { entityType } });
   const fieldsById = new Map(fields.map((field) => [field.id, toFieldInfo(field)]));
   const prepared: { customFieldId: string; value: Prisma.InputJsonValue }[] = [];
   const toDelete: string[] = [];
@@ -191,33 +201,62 @@ export async function setTaskCustomValues(
 
   await prisma.$transaction([
     prisma.customFieldValue.deleteMany({
-      where: { taskId: task.id, customFieldId: { in: toDelete } },
+      where: {
+        entityType,
+        entityId: entity.id,
+        customFieldId: { in: toDelete },
+      },
     }),
     ...prepared.map((item) =>
       prisma.customFieldValue.upsert({
         where: {
-          customFieldId_taskId: { customFieldId: item.customFieldId, taskId: task.id },
+          customFieldId_entityType_entityId: {
+            customFieldId: item.customFieldId,
+            entityType,
+            entityId: entity.id,
+          },
         },
-        create: { customFieldId: item.customFieldId, taskId: task.id, value: item.value },
+        create: {
+          customFieldId: item.customFieldId,
+          entityType,
+          entityId: entity.id,
+          value: item.value,
+        },
         update: { value: item.value },
       }),
     ),
-    prisma.task.update({ where: { id: task.id }, data: { updatedAt: new Date() } }),
+    entityType === 'TASK'
+      ? prisma.task.update({ where: { id: entity.id }, data: { updatedAt: new Date() } })
+      : prisma.idea.update({ where: { id: entity.id }, data: { updatedAt: new Date() } }),
   ]);
 
   await writeAuditLog({
     userId: user.id,
     entityType: 'CustomFieldValue',
-    entityId: task.id,
+    entityId: entity.id,
     action: 'UPDATE',
-    payload: { taskSlug: task.slug, fields: prepared.map((item) => item.customFieldId) },
+    payload: {
+      entityType,
+      entitySlug: entity.slug,
+      fields: prepared.map((item) => item.customFieldId),
+    },
   });
 
-  return getTaskCustomValues(taskSlug, user);
+  return getEntityCustomValues(entityType, entity.slug, user);
+}
+
+/** Сохранение значений доп. полей разработки (совместимый вызов). */
+export function setTaskCustomValues(
+  taskSlug: string,
+  values: { customFieldId: string; value: unknown }[],
+  user: ActionUser,
+): Promise<CustomFieldValueInfo[]> {
+  return setEntityCustomValues('TASK', taskSlug, values, user);
 }
 
 type CustomFieldInput = {
   id?: string;
+  entityType?: EntityKindValue;
   name: string;
   type: CustomFieldType;
   options: string[];
@@ -256,6 +295,7 @@ export async function saveCustomField(input: CustomFieldInput): Promise<CustomFi
   }
 
   const data = {
+    entityType: input.entityType ?? 'TASK',
     name: input.name,
     type: input.type,
     options: input.type === 'SELECT' ? input.options : Prisma.JsonNull,

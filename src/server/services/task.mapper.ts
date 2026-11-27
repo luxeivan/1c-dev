@@ -144,6 +144,15 @@ export function toTaskListItem(row: TaskListRow, viewer: Viewer = null): TaskLis
 
 export type TaskDetail = TaskListItem & {
   canEdit: boolean;
+  ideaId: string | null;
+  idea: {
+    slug: string;
+    title: string;
+    isPublic: boolean;
+    ideaTypeName: string | null;
+  } | null;
+  agentSetupId: string | null;
+  agentSetup: { slug: string; title: string; isPublic: boolean } | null;
   elements: {
     id: string;
     kind: 'IDEA' | 'PROMPT' | 'RESULT' | 'EXTRA_DESC' | 'APP_AREA';

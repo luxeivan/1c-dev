@@ -1,42 +1,66 @@
 import { z } from 'zod';
 
 import { customFieldInputSchema, removeByIdSchema } from '@/lib/validators/admin';
-import { customFieldValuesSchema } from '@/lib/validators/task-extras';
+import { entityRefSchema, entityKindSchema } from '@/lib/validators/entity';
 import {
   deleteCustomField,
-  getTaskCustomValues,
+  getEntityCustomValues,
+  listAllCustomFields,
   listCustomFields,
   saveCustomField,
-  setTaskCustomValues,
+  setEntityCustomValues,
 } from '@/server/services/customField.service';
 import { throwTrpcError } from '@/server/trpc/errors';
 import { adminProcedure, protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc';
 import { viewerOf } from '@/server/trpc/viewer';
 
-const taskSlugSchema = z.object({ taskSlug: z.string().trim().min(1) });
+const fieldsQuerySchema = z.object({
+  entityType: entityKindSchema.default('TASK'),
+});
+
+const valuesSchema = entityRefSchema.extend({
+  values: z
+    .array(
+      z.object({
+        customFieldId: z.string().min(1),
+        value: z.unknown(),
+      }),
+    )
+    .max(50),
+});
 
 export const customFieldRouter = router({
-  /** Справочник кастомных полей (создание/редактирование — админка, этап 8). */
-  fields: publicProcedure.query(async () => {
+  /** Справочник кастомных полей для области применения (разработки / идеи / настройки). */
+  fields: publicProcedure.input(fieldsQuerySchema.optional()).query(async ({ input }) => {
     try {
-      return await listCustomFields();
+      return await listCustomFields(input?.entityType ?? 'TASK');
     } catch (error) {
       throwTrpcError(error);
     }
   }),
 
-  values: publicProcedure.input(taskSlugSchema).query(async ({ ctx, input }) => {
+  /** Все поля для админки. */
+  adminList: adminProcedure.query(async () => {
     try {
-      return await getTaskCustomValues(input.taskSlug, viewerOf(ctx.session));
+      return await listAllCustomFields();
     } catch (error) {
       throwTrpcError(error);
     }
   }),
 
-  setValues: protectedProcedure.input(customFieldValuesSchema).mutation(async ({ ctx, input }) => {
+  values: publicProcedure.input(entityRefSchema).query(async ({ ctx, input }) => {
     try {
-      return await setTaskCustomValues(
-        input.taskSlug,
+      return await getEntityCustomValues(input.entityType, input.entitySlug, viewerOf(ctx.session));
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  setValues: protectedProcedure.input(valuesSchema).mutation(async ({ ctx, input }) => {
+    try {
+      return await setEntityCustomValues(
+        input.entityType,
+        input.entitySlug,
         input.values.map((item) => ({ customFieldId: item.customFieldId, value: item.value })),
         { id: ctx.user.id, role: ctx.user.role },
       );

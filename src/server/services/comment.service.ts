@@ -1,7 +1,8 @@
 import { prisma } from '@/server/db';
 import { AppError } from '@/server/errors';
-import { canViewTask, isAdmin } from '@/server/middleware/rbac';
+import { isAdmin } from '@/server/middleware/rbac';
 import { writeAuditLog } from '@/server/services/audit.service';
+import { requireEntityForView, type EntityKindValue } from '@/server/services/entity-access';
 import type { ActionUser } from '@/server/services/task.service';
 
 export type CommentInfo = {
@@ -12,86 +13,95 @@ export type CommentInfo = {
   authorId: string;
   authorName: string;
   canEdit: boolean;
+  likesCount: number;
+  likedByMe: boolean;
 };
 
-const TASK_ACCESS_SELECT = {
+const COMMENT_SELECT = {
   id: true,
-  slug: true,
+  body: true,
+  createdAt: true,
+  updatedAt: true,
   authorId: true,
-  isPublic: true,
-  status: true,
-  deletedAt: true,
+  author: { select: { name: true } },
+  _count: { select: { likes: true } },
 } as const;
 
-async function loadTask(slug: string) {
-  const task = await prisma.task.findUnique({
-    where: { slug },
-    select: TASK_ACCESS_SELECT,
-  });
+type CommentRow = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+  authorId: string;
+  author: { name: string };
+  _count: { likes: number };
+};
 
-  if (task === null) {
-    throw new AppError('NOT_FOUND', 'Разработка не найдена');
-  }
-
-  return task;
+function toInfo(row: CommentRow, viewer: ActionUser | null, likedIds: Set<string>): CommentInfo {
+  return {
+    id: row.id,
+    body: row.body,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    authorId: row.authorId,
+    authorName: row.author.name,
+    canEdit: viewer !== null && (isAdmin(viewer) || viewer.id === row.authorId),
+    likesCount: row._count.likes,
+    likedByMe: likedIds.has(row.id),
+  };
 }
 
-/** Комментарии разработки (§4.2): видны всем, кто видит разработку. */
-export async function listComments(
-  taskSlug: string,
+async function likedCommentIds(viewer: ActionUser | null, ids: string[]): Promise<Set<string>> {
+  if (viewer === null || ids.length === 0) {
+    return new Set<string>();
+  }
+
+  const rows = await prisma.commentLike.findMany({
+    where: { userId: viewer.id, commentId: { in: ids } },
+    select: { commentId: true },
+  });
+
+  return new Set(rows.map((row) => row.commentId));
+}
+
+/** Комментарии сущности (§4.2): видны всем, кто видит сущность. */
+export async function listEntityComments(
+  entityType: EntityKindValue,
+  entitySlug: string,
   viewer: ActionUser | null,
 ): Promise<CommentInfo[]> {
-  const task = await loadTask(taskSlug);
-
-  if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Разработка недоступна');
-  }
+  const entity = await requireEntityForView(entityType, entitySlug, viewer);
 
   const comments = await prisma.comment.findMany({
-    where: { taskId: task.id, deletedAt: null },
+    where: { entityType, entityId: entity.id, deletedAt: null },
     orderBy: { createdAt: 'asc' },
-    select: {
-      id: true,
-      body: true,
-      createdAt: true,
-      updatedAt: true,
-      authorId: true,
-      author: { select: { name: true } },
-    },
+    select: COMMENT_SELECT,
   });
 
-  return comments.map((comment) => ({
-    id: comment.id,
-    body: comment.body,
-    createdAt: comment.createdAt,
-    updatedAt: comment.updatedAt,
-    authorId: comment.authorId,
-    authorName: comment.author.name,
-    canEdit: viewer !== null && (isAdmin(viewer) || viewer.id === comment.authorId),
-  }));
+  const liked = await likedCommentIds(
+    viewer,
+    comments.map((comment) => comment.id),
+  );
+
+  return comments.map((comment) => toInfo(comment, viewer, liked));
 }
 
-export async function createComment(
-  taskSlug: string,
+/** Комментарии разработки. */
+export function listComments(taskSlug: string, viewer: ActionUser | null): Promise<CommentInfo[]> {
+  return listEntityComments('TASK', taskSlug, viewer);
+}
+
+export async function createEntityComment(
+  entityType: EntityKindValue,
+  entitySlug: string,
   body: string,
   user: ActionUser,
 ): Promise<CommentInfo> {
-  const task = await loadTask(taskSlug);
-
-  if (!canViewTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Разработка недоступна');
-  }
+  const entity = await requireEntityForView(entityType, entitySlug, user);
 
   const comment = await prisma.comment.create({
-    data: { taskId: task.id, authorId: user.id, body },
-    select: {
-      id: true,
-      body: true,
-      createdAt: true,
-      updatedAt: true,
-      authorId: true,
-      author: { select: { name: true } },
-    },
+    data: { entityType, entityId: entity.id, authorId: user.id, body },
+    select: COMMENT_SELECT,
   });
 
   await writeAuditLog({
@@ -99,24 +109,25 @@ export async function createComment(
     entityType: 'Comment',
     entityId: comment.id,
     action: 'CREATE',
-    payload: { taskSlug: task.slug },
+    payload: { entityType, entitySlug: entity.slug },
   });
 
-  return {
-    id: comment.id,
-    body: comment.body,
-    createdAt: comment.createdAt,
-    updatedAt: comment.updatedAt,
-    authorId: comment.authorId,
-    authorName: comment.author.name,
-    canEdit: true,
-  };
+  return toInfo(comment, user, new Set<string>());
+}
+
+/** Комментарий к разработке (совместимый вызов). */
+export function createComment(
+  taskSlug: string,
+  body: string,
+  user: ActionUser,
+): Promise<CommentInfo> {
+  return createEntityComment('TASK', taskSlug, body, user);
 }
 
 async function loadCommentForUser(id: string, user: ActionUser) {
   const comment = await prisma.comment.findUnique({
     where: { id },
-    select: { id: true, authorId: true, deletedAt: true, taskId: true, body: true },
+    select: { id: true, authorId: true, deletedAt: true, entityId: true, body: true },
   });
 
   if (comment === null) {
@@ -167,4 +178,38 @@ export async function deleteComment(id: string, user: ActionUser) {
   });
 
   return { id: comment.id };
+}
+
+/** Лайк комментария: постановка/снятие (одна реакция на пользователя). */
+export async function toggleCommentLike(
+  commentId: string,
+  user: ActionUser,
+): Promise<{ likesCount: number; liked: boolean }> {
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+    select: { id: true, deletedAt: true },
+  });
+
+  if (comment === null) {
+    throw new AppError('NOT_FOUND', 'Комментарий не найден');
+  }
+
+  if (comment.deletedAt !== null) {
+    throw new AppError('NOT_FOUND', 'Комментарий не найден');
+  }
+
+  const existing = await prisma.commentLike.findUnique({
+    where: { userId_commentId: { userId: user.id, commentId } },
+    select: { id: true },
+  });
+
+  if (existing === null) {
+    await prisma.commentLike.create({ data: { userId: user.id, commentId } });
+  } else {
+    await prisma.commentLike.delete({ where: { id: existing.id } });
+  }
+
+  const likesCount = await prisma.commentLike.count({ where: { commentId } });
+
+  return { likesCount, liked: existing === null };
 }

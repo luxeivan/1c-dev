@@ -5,6 +5,8 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
+  LikeFilled,
+  LikeOutlined,
   SendOutlined,
 } from '@ant-design/icons';
 import { App as AntApp, Button, Card, Empty, Input, Space, Typography } from 'antd';
@@ -21,16 +23,24 @@ export type CommentRow = {
   authorName: string;
   createdAt: string;
   canEdit: boolean;
+  likesCount: number;
+  likedByMe: boolean;
 };
 
 type Props = {
-  taskSlug: string;
+  entityType: 'TASK' | 'IDEA' | 'AGENT_SETUP';
+  entitySlug: string;
   comments: CommentRow[];
   canComment: boolean;
 };
 
-/** Комментарии разработки (Markdown); редактировать/удалять можно свои, админ — любые. */
-export function CommentList({ taskSlug, comments, canComment }: Props) {
+const EMPTY_COMMENT: Omit<CommentRow, 'id' | 'body' | 'authorName' | 'createdAt' | 'canEdit'> = {
+  likesCount: 0,
+  likedByMe: false,
+};
+
+/** Комментарии сущности (Markdown); редактировать/удалять можно свои, админ — любые. */
+export function CommentList({ entityType, entitySlug, comments, canComment }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
   const [body, setBody] = useState('');
@@ -40,10 +50,11 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
   const createMutation = trpc.comment.create.useMutation();
   const removeMutation = trpc.comment.remove.useMutation();
   const updateMutation = trpc.comment.update.useMutation();
+  const likeMutation = trpc.comment.toggleLike.useMutation();
 
   const onSend = async (): Promise<void> => {
     try {
-      await createMutation.mutateAsync({ taskSlug, body: body.trim() });
+      await createMutation.mutateAsync({ entityType, entitySlug, body: body.trim() });
       setBody('');
       message.success('Комментарий добавлен');
       router.refresh();
@@ -61,6 +72,15 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
       router.refresh();
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Не удалось обновить комментарий');
+    }
+  };
+
+  const onLike = async (id: string): Promise<void> => {
+    try {
+      await likeMutation.mutateAsync({ id });
+      router.refresh();
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'Не удалось поставить лайк');
     }
   };
 
@@ -142,6 +162,18 @@ export function CommentList({ taskSlug, comments, canComment }: Props) {
               ) : (
                 <MarkdownView text={comment.body} />
               )}
+              <Button
+                size="small"
+                type="text"
+                icon={
+                  (comment.likedByMe ?? EMPTY_COMMENT.likedByMe) ? <LikeFilled /> : <LikeOutlined />
+                }
+                disabled={!canComment}
+                aria-label="Лайк комментария"
+                onClick={() => void onLike(comment.id)}
+              >
+                {comment.likesCount ?? EMPTY_COMMENT.likesCount}
+              </Button>
             </div>
           ))
         )}
