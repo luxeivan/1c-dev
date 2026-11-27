@@ -117,7 +117,7 @@ export function coerceValue(
   }
 }
 
-/** Значения кастомных полей задачи. */
+/** Значения кастомных полей разработки. */
 export async function getTaskCustomValues(
   taskSlug: string,
   viewer: ActionUser | null,
@@ -128,11 +128,11 @@ export async function getTaskCustomValues(
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const values = await prisma.customFieldValue.findMany({
@@ -155,11 +155,11 @@ export async function setTaskCustomValues(
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   const fields = await prisma.customField.findMany();

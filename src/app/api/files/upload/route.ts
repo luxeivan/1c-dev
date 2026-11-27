@@ -34,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
   const body: UploadBody = { taskSlug: form.get('taskSlug'), file: form.get('file') };
 
   if (typeof body.taskSlug !== 'string' || body.taskSlug === '') {
-    return Response.json({ error: 'Не указана задача' }, { status: 400 });
+    return Response.json({ error: 'Не указана разработка' }, { status: 400 });
   }
 
   if (!(body.file instanceof File)) {

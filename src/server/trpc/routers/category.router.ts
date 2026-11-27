@@ -31,7 +31,7 @@ export const categoryRouter = router({
     }));
   }),
 
-  /** Справочник с количеством задач (админка). */
+  /** Справочник с количеством разработок (админка). */
   adminList: adminProcedure.query(async () => {
     try {
       return await listCategoriesForAdmin();

@@ -21,7 +21,7 @@ import { protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc'
 import { viewerOf } from '@/server/trpc/viewer';
 
 export const versionRouter = router({
-  /** Ручные релизы задачи (черновики и опубликованные). */
+  /** Ручные релизы разработки (черновики и опубликованные). */
   list: publicProcedure.input(versionListSchema).query(async ({ ctx, input }) => {
     try {
       return await listVersions(input.taskSlug, viewerOf(ctx.session));

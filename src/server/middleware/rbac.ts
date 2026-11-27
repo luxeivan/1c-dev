@@ -32,7 +32,7 @@ export function canViewTask(user: AuthUser | null | undefined, task: TaskAccessS
   return task.deletedAt === null;
 }
 
-/** Смотреть soft-deleted задачу может только админ. */
+/** Смотреть soft-deleted разработку может только админ. */
 export function canRestoreTask(user: AuthUser | null | undefined): boolean {
   return isAdmin(user);
 }

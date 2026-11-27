@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
- * Этап 3: задачи — гостевой список, создание, публикация, гостевой просмотр,
+ * Этап 3: разработки — гостевой список, создание, публикация, гостевой просмотр,
  * приватность. Один браузерный контекст на serial-набор (сессия сохраняется).
  */
-test.describe.serial('задачи', () => {
+test.describe.serial('разработки', () => {
   const stamp = Date.now();
   const email = `e2e-tasks-${String(stamp)}@example.com`;
   const password = 'Playwright-123';
-  const title = `E2E задача ${String(stamp)}`;
+  const title = `E2E разработка ${String(stamp)}`;
 
   let context: BrowserContext;
   let page: Page;
@@ -26,29 +26,22 @@ test.describe.serial('задачи', () => {
     await context.close();
   });
 
-  test('гость видит публичные задачи каталога', async () => {
-    // Демо-задача может уехать на другую страницу списка — ищем её поиском.
+  test('гость видит публичные разработки каталога', async () => {
+    // Демо-разработка может уехать на другую страницу списка — ищем её поиском.
     await page.goto('/tasks?search=%D0%94%D0%B5%D0%BC%D0%BE');
 
-    await expect(page.getByRole('heading', { name: 'Задачи' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Разработки' })).toBeVisible();
     await expect(page.getByText('Демо: загрузка файлов через ИИ-агента')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Новая задача' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Новая разработка' })).toHaveCount(0);
   });
 
   test('регистрация нового автора', async () => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Автор');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-
-    await expect(page).toHaveURL(/\/profile/);
+    await register(page, 'E2E Автор', email, password);
   });
 
-  test('создание задачи → страница редактирования', async () => {
+  test('создание разработки → страница редактирования', async () => {
     await page.goto('/tasks');
-    await page.getByRole('button', { name: 'Новая задача' }).click();
+    await page.getByRole('button', { name: 'Новая разработка' }).click();
 
     await expect(page).toHaveURL(/\/tasks\/new/);
 
@@ -66,7 +59,7 @@ test.describe.serial('задачи', () => {
       .locator('.ant-select-selector')
       .click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'Готово' }).click();
-    await page.getByRole('switch', { name: 'Публичная задача' }).click();
+    await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page.locator('form').getByRole('button', { name: 'Сохранить' }).click();
 
     await expect(page.getByText('Изменения сохранены')).toBeVisible({ timeout: 30_000 });
@@ -77,7 +70,7 @@ test.describe.serial('задачи', () => {
     await expect(page.getByText('Готово', { exact: true }).first()).toBeVisible();
   });
 
-  test('гость видит опубликованную задачу и открывает карточку', async ({ browser }) => {
+  test('гость видит опубликованную разработку и открывает карточку', async ({ browser }) => {
     const guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();
 
@@ -92,7 +85,7 @@ test.describe.serial('задачи', () => {
     await guestContext.close();
   });
 
-  test('приватная задача не видна гостю', async ({ browser }) => {
+  test('приватная разработка не видна гостю', async ({ browser }) => {
     const privateTitle = `Приватная ${String(stamp)}`;
 
     const privateSlug = await createTask(page, privateTitle);
@@ -118,6 +111,30 @@ test.describe.serial('задачи', () => {
 
     await expect(page).toHaveURL(/status=DRAFT/);
     await expect(page.getByText(`Приватная ${String(stamp)}`)).toBeVisible();
-    await expect(page.getByRole('row', { name: new RegExp(title) })).toHaveCount(0);
+
+    // В отфильтрованном списке все строки — черновики (E2E может оставить дубликаты).
+    const rows = page.locator('.ant-table-row');
+    await expect(rows.first()).toBeVisible();
+    const count = await rows.count();
+
+    for (let index = 0; index < count; index += 1) {
+      await expect(rows.nth(index)).toContainText('Черновик');
+    }
+  });
+
+  test('фильтр по автору показывает только его разработки', async () => {
+    await page.goto('/tasks');
+
+    await page.locator('.task-filter-author .ant-select-selector').click();
+    await page.locator('.ant-select-item-option').filter({ hasText: 'E2E Автор' }).first().click();
+
+    await expect(page).toHaveURL(/authorId=/);
+    const rows = page.locator('.ant-table-row');
+    await expect(rows.first()).toBeVisible();
+
+    const count = await rows.count();
+    for (let index = 0; index < count; index += 1) {
+      await expect(rows.nth(index)).toContainText('E2E Автор');
+    }
   });
 });

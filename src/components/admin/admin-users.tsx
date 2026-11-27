@@ -112,7 +112,7 @@ export function AdminUsers() {
               />
             ),
           },
-          { title: 'Задач', dataIndex: 'taskCount', width: 90 },
+          { title: 'Разработок', dataIndex: 'taskCount', width: 90 },
           {
             title: 'Создан',
             dataIndex: 'createdAt',

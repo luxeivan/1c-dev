@@ -51,7 +51,7 @@ export function AdminTags() {
   const onDelete = (row: TagRow): void => {
     Modal.confirm({
       title: `Удалить тег «${row.name}»?`,
-      content: `Тег снимется с ${row.taskCount} задач.`,
+      content: `Тег снимется с ${row.taskCount} разработок.`,
       okText: 'Удалить',
       okButtonProps: { danger: true },
       cancelText: 'Отмена',
@@ -85,7 +85,7 @@ export function AdminTags() {
         columns={[
           { title: 'Название', dataIndex: 'name' },
           { title: 'Slug', dataIndex: 'slug' },
-          { title: 'Задач', dataIndex: 'taskCount', width: 90 },
+          { title: 'Разработок', dataIndex: 'taskCount', width: 90 },
           {
             title: 'Действия',
             key: 'actions',

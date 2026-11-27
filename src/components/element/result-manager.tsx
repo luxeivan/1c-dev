@@ -27,7 +27,7 @@ type Props = {
   canEdit: boolean;
 };
 
-/** Результаты задачи: загрузка файлов (с дедупом) и фиксация их в ревизии RESULT (§7.6). */
+/** Результаты разработки: загрузка файлов (с дедупом) и фиксация их в ревизии RESULT (§7.6). */
 export function ResultManager({
   taskSlug,
   attachments,
@@ -116,7 +116,7 @@ export function ResultManager({
         </Card>
       ) : null}
 
-      <Card title="Файлы задачи" extra={<Tag>ревизий результата: {resultRevisions}</Tag>}>
+      <Card title="Файлы разработки" extra={<Tag>ревизий результата: {resultRevisions}</Tag>}>
         {attachments.length === 0 ? (
           <Empty description="Файлов пока нет" />
         ) : (

@@ -54,7 +54,7 @@ export default async function ProfilePage() {
         <PasswordForm />
 
         <p className="page-section__hint">
-          Задачи создаются в разделе «Задачи», версии и публикация — в карточке задачи.
+          Разработки создаются в разделе «Разработки», версии и публикация — в карточке разработки.
         </p>
       </Space>
     </section>

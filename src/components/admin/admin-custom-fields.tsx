@@ -102,7 +102,7 @@ export function AdminCustomFields() {
   const onDelete = (row: FieldRow): void => {
     Modal.confirm({
       title: `Удалить поле «${row.name}»?`,
-      content: 'Значения поля у всех задач будут удалены.',
+      content: 'Значения поля у всех разработок будут удалены.',
       okText: 'Удалить',
       okButtonProps: { danger: true },
       cancelText: 'Отмена',

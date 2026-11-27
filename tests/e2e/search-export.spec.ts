@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
  * Сценарий этапа 9: поиск по названию/идее и экспорт в Excel с учётом фильтров.
@@ -13,35 +13,23 @@ const password = 'Playwright-123';
 test.describe.serial('поиск и экспорт', () => {
   const marker = `зимнийобмен${Date.now()}`;
 
-  test('регистрация и задача с уникальным словом', async ({ page }) => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Поиск');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    // После регистрации появляется меню пользователя в шапке (редирект может подтормозить).
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-      await expect(page.getByRole('button', { name: /E2E Поиск/ })).toBeVisible({
-        timeout: 10_000,
-      });
-    }).toPass({ timeout: 90_000 });
-
+  test('регистрация и разработка с уникальным словом', async ({ page }) => {
+    await register(page, 'E2E Поиск', email, password);
     await createTask(page, `Обмен данными ${marker}`);
 
-    // Публикуем: статус «Готово» + публичность (иначе гость задачу не увидит).
+    // Публикуем: статус «Готово» + публичность (иначе гость разработку не увидит).
     await page
       .locator('.ant-form-item')
       .filter({ hasText: 'Статус' })
       .locator('.ant-select-selector')
       .click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'Готово' }).click();
-    await page.getByRole('switch', { name: 'Публичная задача' }).click();
+    await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page.locator('form').getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByText('Изменения сохранены')).toBeVisible({ timeout: 30_000 });
   });
 
-  test('поиск по названию находит задачу', async ({ page }) => {
+  test('поиск по названию находит разработку', async ({ page }) => {
     await page.goto('/tasks');
     await page.locator('#task-search').fill(marker);
 
@@ -51,8 +39,8 @@ test.describe.serial('поиск и экспорт', () => {
 
   test('поиск без совпадений показывает пустой список', async ({ page }) => {
     await page.goto('/tasks');
-    await page.locator('#task-search').fill('нет-такой-задачи-zzz');
-    await expect(page.getByText('Задач пока нет')).toBeVisible();
+    await page.locator('#task-search').fill('нет-такой-разработки-zzz');
+    await expect(page.getByText('Разработок пока нет')).toBeVisible();
   });
 
   test('экспорт в Excel отдаёт xlsx с учётом фильтра', async ({ page }) => {
@@ -72,7 +60,7 @@ test.describe.serial('поиск и экспорт', () => {
     expect(buffer.subarray(0, 2).toString()).toBe('PK');
   });
 
-  test('гость видит результаты поиска по публичным задачам', async ({ browser, baseURL }) => {
+  test('гость видит результаты поиска по публичным разработкам', async ({ browser, baseURL }) => {
     const guest = await browser.newContext({ baseURL });
     const page = await guest.newPage();
 

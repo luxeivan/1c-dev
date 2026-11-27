@@ -17,7 +17,7 @@ export type LinkRow = {
 
 type Props = { taskSlug: string; links: LinkRow[]; canEdit: boolean };
 
-/** Ссылки задачи (§4.2 Link): Git, демо, документация, другое. */
+/** Ссылки разработки (§4.2 Link): Git, демо, документация, другое. */
 export function LinkManager({ taskSlug, links, canEdit }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();

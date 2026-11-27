@@ -8,7 +8,7 @@ const ITEMS = [
   { key: '/admin', label: 'Обзор' },
   { key: '/admin/users', label: 'Пользователи' },
   { key: '/admin/roles', label: 'Роли' },
-  { key: '/admin/tasks', label: 'Задачи' },
+  { key: '/admin/tasks', label: 'Разработки' },
   { key: '/admin/categories', label: 'Категории' },
   { key: '/admin/tags', label: 'Теги' },
   { key: '/admin/application-areas', label: 'Области применения' },

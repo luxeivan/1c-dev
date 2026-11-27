@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
  * Этап 7: ручные версии-релизы — снимок, публикация, diff и откат.
@@ -28,14 +28,8 @@ test.describe.serial('версии', () => {
     await context.close();
   });
 
-  test('регистрация, задача и первая ревизия идеи', async () => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Версии');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page).toHaveURL(/\/profile/, { timeout: 60_000 });
+  test('регистрация, разработка и первая ревизия идеи', async () => {
+    await register(page, 'E2E Версии', email, password);
 
     slug = await createTask(page, taskTitle);
 

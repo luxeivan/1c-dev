@@ -29,6 +29,7 @@ type Props = {
   filters: TaskListInput;
   categories: { id: string; name: string }[];
   tags: { id: string; name: string }[];
+  authors: { id: string; name: string }[];
   canCreate: boolean;
 };
 
@@ -59,6 +60,10 @@ function buildQuery(filters: TaskListInput): string {
     params.set('tagId', filters.tagId);
   }
 
+  if (filters.authorId !== undefined) {
+    params.set('authorId', filters.authorId);
+  }
+
   if (filters.search !== undefined && filters.search !== '') {
     params.set('search', filters.search);
   }
@@ -76,7 +81,7 @@ function buildQuery(filters: TaskListInput): string {
   return query === '' ? '/tasks' : `/tasks?${query}`;
 }
 
-export function TaskList({ data, filters, categories, tags, canCreate }: Props) {
+export function TaskList({ data, filters, categories, tags, authors, canCreate }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search ?? '');
 
@@ -108,6 +113,7 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
     filters.publicity !== 'all' ||
     filters.categoryId !== undefined ||
     filters.tagId !== undefined ||
+    filters.authorId !== undefined ||
     (filters.search !== undefined && filters.search !== '');
 
   const columns: TableProps<TaskListItem>['columns'] = [
@@ -283,6 +289,18 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
             onChange={(value) => navigate({ tagId: value })}
             options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
           />
+          <Select
+            id="author-filter"
+            className="task-filter-author"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="Автор"
+            style={{ minWidth: 190 }}
+            value={filters.authorId}
+            onChange={(value) => navigate({ authorId: value })}
+            options={authors.map((author) => ({ value: author.id, label: author.name }))}
+          />
           <Button
             icon={<ReloadOutlined />}
             disabled={!hasFilters}
@@ -299,7 +317,7 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
           {canCreate ? (
             <Link href="/tasks/new">
               <Button type="primary" icon={<PlusOutlined />}>
-                Новая задача
+                Новая разработка
               </Button>
             </Link>
           ) : null}
@@ -313,7 +331,7 @@ export function TaskList({ data, filters, categories, tags, canCreate }: Props) 
         dataSource={data.items}
         onChange={onTableChange}
         scroll={{ x: 980 }}
-        locale={{ emptyText: 'Задач пока нет' }}
+        locale={{ emptyText: 'Разработок пока нет' }}
         pagination={{
           current: data.page,
           pageSize: data.pageSize,

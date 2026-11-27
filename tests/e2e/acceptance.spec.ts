@@ -3,11 +3,11 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
  * Финальный приёмочный сценарий AGENTS §14 (пункты 1–2):
- * регистрация → задача → идея → промт → файл результата → версия → публикация →
+ * регистрация → разработка → идея → промт → файл результата → версия → публикация →
  * выход → гостевой просмотр карточки и скачивание файла.
  */
 test.describe.serial('приёмочный сценарий §14', () => {
@@ -38,14 +38,8 @@ test.describe.serial('приёмочный сценарий §14', () => {
     await context.close();
   });
 
-  test('регистрация и создание задачи', async () => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Приёмка');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page).toHaveURL(/\/profile/, { timeout: 60_000 });
+  test('регистрация и создание разработки', async () => {
+    await register(page, 'E2E Приёмка', email, password);
 
     slug = await createTask(page, taskTitle);
     expect(slug).not.toBe('');
@@ -64,7 +58,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
     await page.getByRole('button', { name: 'Добавить промт' }).click();
 
     const card = page.locator('.ant-card').filter({ hasText: 'Новый промт' });
-    await card.locator('textarea').fill(`Сделай отчёт по задаче ${marker}`);
+    await card.locator('textarea').fill(`Сделай отчёт по разработке ${marker}`);
     await page.getByRole('button', { name: 'Сохранить' }).click();
 
     await expect(page.getByText('Промт 1')).toBeVisible({ timeout: 30_000 });
@@ -98,9 +92,9 @@ test.describe.serial('приёмочный сценарий §14', () => {
     await expect(page.getByText('текущая')).toBeVisible();
   });
 
-  test('задача публикуется со статусом «Готово»', async () => {
+  test('разработка публикуется со статусом «Готово»', async () => {
     await page.goto(`/tasks/${slug}/edit`);
-    await page.getByRole('switch', { name: 'Публичная задача' }).click();
+    await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
       .filter({ hasText: 'Статус' })
@@ -119,7 +113,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
     await expect(page.getByRole('link', { name: 'Регистрация' })).toBeVisible({ timeout: 30_000 });
   });
 
-  test('гость находит задачу поиском и видит содержимое', async ({ browser }) => {
+  test('гость находит разработку поиском и видит содержимое', async ({ browser }) => {
     guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();
 
@@ -153,7 +147,7 @@ test.describe.serial('приёмочный сценарий §14', () => {
     expect(await response?.text()).toContain(marker);
   });
 
-  test('гость не видит приватные задачи и админку', async () => {
+  test('гость не видит приватные разработки и админку', async () => {
     const guestPage = await guestContext?.newPage();
 
     if (guestPage === undefined) {

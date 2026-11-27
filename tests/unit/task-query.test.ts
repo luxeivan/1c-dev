@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { taskExportSchema, taskListSchema } from '@/lib/validators/task';
+import { parseTaskListParams, taskExportSchema, taskListSchema } from '@/lib/validators/task';
 import { buildTaskOrderBy, buildTaskWhere } from '@/server/services/task.mapper';
 
 const guest = null;
@@ -48,13 +48,13 @@ describe('buildTaskWhere — фильтры', () => {
     });
   });
 
-  it('фильтр приватных задач у пользователя', () => {
+  it('фильтр приватных разработок у пользователя', () => {
     expect(buildTaskWhere(user, taskListSchema.parse({ publicity: 'private' }))).toMatchObject({
       isPublic: false,
     });
   });
 
-  it('публичные задачи', () => {
+  it('публичные разработки', () => {
     expect(buildTaskWhere(user, taskListSchema.parse({ publicity: 'public' }))).toMatchObject({
       isPublic: true,
     });
@@ -89,6 +89,22 @@ describe('buildTaskWhere — поиск (этап 9)', () => {
 
     expect(where).toMatchObject({ isPublic: true, status: { not: 'DRAFT' }, deletedAt: null });
     expect(where.OR).toHaveLength(2);
+  });
+});
+
+describe('buildTaskWhere — фильтр по автору (UI)', () => {
+  it('authorId попадает в where и складывается с поиском', () => {
+    const where = buildTaskWhere(
+      user,
+      taskListSchema.parse({ authorId: 'user-7', search: 'отчёт' }),
+    );
+
+    expect(where.authorId).toBe('user-7');
+    expect(where.OR).toHaveLength(2);
+  });
+
+  it('parseTaskListParams прокидывает authorId из URL', () => {
+    expect(parseTaskListParams({ authorId: 'user-7' }).authorId).toBe('user-7');
   });
 });
 

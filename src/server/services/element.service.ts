@@ -78,7 +78,7 @@ async function loadTask(slug: string): Promise<TaskAccess> {
   const task = await prisma.task.findUnique({ where: { slug }, select: TASK_ACCESS_SELECT });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   return task;
@@ -88,7 +88,7 @@ async function loadTaskForViewer(slug: string, viewer: ActionUser | null): Promi
   const task = await loadTask(slug);
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   return task;
@@ -114,7 +114,7 @@ async function loadElementForViewer(elementId: string, viewer: ActionUser | null
   }
 
   if (!canViewTask(viewer, element.task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   return element;
@@ -152,7 +152,7 @@ function toListItem(
   };
 }
 
-/** Активные элементы задачи с последней ревизией (§4.2). */
+/** Активные элементы разработки с последней ревизией (§4.2). */
 export async function listTaskElements(
   slug: string,
   viewer: ActionUser | null,
@@ -209,7 +209,7 @@ export async function saveElementRevision(
   const task = await loadTask(input.taskSlug);
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   const parsed = payloadSchemaFor(input.kind).safeParse(input.payload);
@@ -225,7 +225,7 @@ export async function saveElementRevision(
       const attachments = await loadAttachmentsByIds(task.id, ids);
 
       if (attachments.length !== ids.length) {
-        throw new AppError('VALIDATION', 'Файлы результата не найдены в этой задаче');
+        throw new AppError('VALIDATION', 'Файлы результата не найдены в этой разработке');
       }
     }
   }
@@ -233,7 +233,7 @@ export async function saveElementRevision(
   const payload = parsed.data as Prisma.InputJsonValue;
   const checksum = payloadChecksum(parsed.data);
 
-  // IDEA и EXTRA_DESC — ровно один элемент на задачу (§4.2), остальные создаются заново,
+  // IDEA и EXTRA_DESC — ровно один элемент на разработку (§4.2), остальные создаются заново,
   // если не передан elementId (редактирование существующего промта/результата).
   const existing = await prisma.element.findFirst({
     where:
@@ -246,7 +246,7 @@ export async function saveElementRevision(
   });
 
   if (input.elementId !== undefined && existing === null) {
-    throw new AppError('NOT_FOUND', 'Элемент не найден в этой задаче');
+    throw new AppError('NOT_FOUND', 'Элемент не найден в этой разработке');
   }
 
   if (existing !== null && existing.kind !== input.kind) {
@@ -359,7 +359,7 @@ export async function deleteElement(elementId: string, user: ActionUser): Promis
   }
 
   if (!canEditTask(user, element.task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   if (element.kind === 'IDEA' || element.kind === 'EXTRA_DESC') {

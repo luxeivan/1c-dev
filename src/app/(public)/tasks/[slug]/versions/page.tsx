@@ -8,7 +8,7 @@ import { VersionManager } from '@/components/version/version-manager';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Версии задачи',
+  title: 'Версии разработки',
 };
 
 type PageProps = { params: { slug: string } };
@@ -35,7 +35,7 @@ export default async function TaskVersionsPage({ params }: PageProps) {
         <div>
           <Link href={`/tasks/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
-              К задаче
+              К разработке
             </Button>
           </Link>
           <h1 className="page-section__title">Версии</h1>
@@ -55,7 +55,7 @@ export default async function TaskVersionsPage({ params }: PageProps) {
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Режим просмотра: создание версий и откат доступны автору задачи и администратору."
+          message="Режим просмотра: создание версий и откат доступны автору разработки и администратору."
         />
       )}
 

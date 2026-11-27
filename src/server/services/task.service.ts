@@ -57,7 +57,7 @@ function payloadText(payload: Prisma.JsonValue): string | null {
   return typeof text === 'string' ? text : null;
 }
 
-/** Детальная карточка задачи с проверкой видимости (§5.1). */
+/** Детальная карточка разработки с проверкой видимости (§5.1). */
 export async function getTaskForViewer(
   slug: string,
   viewer: ActionUser | null,
@@ -65,11 +65,11 @@ export async function getTaskForViewer(
   const task = await findTaskBySlug(slug);
 
   if (task === null) {
-    throw new TRPCError({ code: 'NOT_FOUND', message: 'Задача не найдена' });
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Разработка не найдена' });
   }
 
   if (!canViewTask(viewer, task)) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'Задача недоступна' });
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Разработка недоступна' });
   }
 
   return task;
@@ -140,11 +140,11 @@ export async function updateTask(input: TaskUpdateInput, user: ActionUser) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   const data: Prisma.TaskUpdateInput = {};
@@ -232,7 +232,7 @@ export async function softDeleteTask(slug: string, user: ActionUser) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (task.deletedAt !== null) {
@@ -240,7 +240,7 @@ export async function softDeleteTask(slug: string, user: ActionUser) {
   }
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на удаление задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на удаление разработки');
   }
 
   const updated = await prisma.task.update({
@@ -271,7 +271,7 @@ export async function restoreTask(slug: string, user: ActionUser) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   const updated = await prisma.task.update({
@@ -370,4 +370,34 @@ export async function listTasksForExport(
       url: `${baseUrl}/tasks/${row.slug}`,
     };
   });
+}
+
+/** Авторы, у которых есть видимые разработки — для фильтра по автору (§6). */
+export async function listTaskAuthors(
+  viewer: { id: string; role: 'USER' | 'ADMIN' } | null,
+): Promise<{ id: string; name: string; tasksCount: number }[]> {
+  const grouped = await prisma.task.groupBy({
+    by: ['authorId'],
+    where: buildTaskWhere(viewer, { publicity: 'all', sort: 'updatedAt', order: 'desc' }),
+    _count: { _all: true },
+    orderBy: { _count: { authorId: 'desc' } },
+  });
+
+  if (grouped.length === 0) {
+    return [];
+  }
+
+  const users = await prisma.user.findMany({
+    where: { id: { in: grouped.map((row) => row.authorId) } },
+    select: { id: true, name: true },
+  });
+  const nameById = new Map(users.map((user) => [user.id, user.name]));
+
+  return grouped
+    .map((row) => ({
+      id: row.authorId,
+      name: nameById.get(row.authorId) ?? 'Без имени',
+      tasksCount: row._count._all,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }

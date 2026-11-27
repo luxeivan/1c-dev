@@ -32,7 +32,7 @@ type Props = {
 
 type Draft = { elementId: string | null; text: string; comment: string };
 
-/** Управление промтами задачи: добавление, правка (новая ревизия), история и diff (§5.3). */
+/** Управление промтами разработки: добавление, правка (новая ревизия), история и diff (§5.3). */
 export function PromptManager({ taskSlug, prompts, canEdit }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();

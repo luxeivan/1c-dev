@@ -15,7 +15,7 @@ type Props = {
   onSaved?: () => void;
 };
 
-/** Редактор единственного текстового элемента задачи (идея, доп. описание). */
+/** Редактор единственного текстового элемента разработки (идея, доп. описание). */
 export function TextElementForm({ taskSlug, kind, initialText, onSaved }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();
@@ -52,7 +52,7 @@ export function TextElementForm({ taskSlug, kind, initialText, onSaved }: Props)
         value={text}
         onChange={setText}
         placeholder={
-          kind === 'IDEA' ? 'Опишите идею и требования к задаче' : 'Дополнительное описание'
+          kind === 'IDEA' ? 'Опишите идею и требования к разработке' : 'Дополнительное описание'
         }
       />
       <Space size={12} wrap>

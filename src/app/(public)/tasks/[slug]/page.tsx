@@ -14,7 +14,7 @@ import { formatBytes } from '@/lib/utils/files';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Задача',
+  title: 'Разработка',
 };
 
 type PageProps = { params: { slug: string } };

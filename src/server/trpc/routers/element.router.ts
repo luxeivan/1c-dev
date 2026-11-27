@@ -19,7 +19,7 @@ import { protectedProcedure, publicProcedure, router } from '@/server/trpc/trpc'
 import { viewerOf } from '@/server/trpc/viewer';
 
 export const elementRouter = router({
-  /** Элементы задачи с последней ревизией (§4.2, §5.3). */
+  /** Элементы разработки с последней ревизией (§4.2, §5.3). */
   list: publicProcedure.input(elementListSchema).query(async ({ ctx, input }) => {
     try {
       return await listTaskElements(input.taskSlug, viewerOf(ctx.session));

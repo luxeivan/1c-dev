@@ -9,7 +9,7 @@ import { viewerOf } from '@/server/trpc/viewer';
 const taskSlugSchema = z.object({ taskSlug: z.string().trim().min(1) });
 
 export const linkRouter = router({
-  /** Ссылки задачи (Git/демо/доки/другое). */
+  /** Ссылки разработки (Git/демо/доки/другое). */
   list: publicProcedure.input(taskSlugSchema).query(async ({ ctx, input }) => {
     try {
       return await listTaskLinks(input.taskSlug, viewerOf(ctx.session));
