@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { register } from './helpers';
+
 /**
  * Smoke-сценарий этапа 2: гость → регистрация → профиль → выход → вход.
  * Требует запущенного приложения с применёнными миграциями (webServer поднимается сам).
@@ -32,15 +34,7 @@ test.describe.serial('аутентификация', () => {
   });
 
   test('регистрация нового пользователя → профиль', async () => {
-    await page.goto('/register');
-
-    await page.getByLabel('Имя').fill('E2E Тест');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-
-    await expect(page).toHaveURL(/\/profile/, { timeout: 30_000 });
+    await register(page, 'E2E Тест', email, password);
     await expect(page.getByText(email)).toBeVisible();
     await expect(page.getByText('Пользователь')).toBeVisible();
 

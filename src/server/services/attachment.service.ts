@@ -26,7 +26,7 @@ export type AttachmentInfo = {
 
 export type UploadResult = {
   attachment: AttachmentInfo;
-  /** true, если такой же файл (по checksum) уже был в задаче и переиспользован. */
+  /** true, если такой же файл (по checksum) уже был в разработке и переиспользован. */
   deduplicated: boolean;
 };
 
@@ -69,11 +69,11 @@ async function loadTaskForAccess(taskSlug: string, user: ActionUser) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на изменение задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на изменение разработки');
   }
 
   return task;
@@ -81,7 +81,7 @@ async function loadTaskForAccess(taskSlug: string, user: ActionUser) {
 
 /**
  * Загрузка файла (§7.6): проверка расширения/размера/magic bytes,
- * дедупликация по checksum в рамках задачи, запись в локальное хранилище.
+ * дедупликация по checksum в рамках разработки, запись в локальное хранилище.
  */
 export async function uploadAttachment(
   input: {
@@ -155,7 +155,7 @@ export async function uploadAttachment(
   return { attachment: toInfo(created), deduplicated: false };
 }
 
-/** Активные вложения задачи (для страницы результатов и карточки). */
+/** Активные вложения разработки (для страницы результатов и карточки). */
 export async function listTaskAttachments(
   taskSlug: string,
   viewer: ActionUser | null,
@@ -166,11 +166,11 @@ export async function listTaskAttachments(
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const rows = await prisma.attachment.findMany({
@@ -182,7 +182,7 @@ export async function listTaskAttachments(
   return rows.map(toInfo);
 }
 
-/** Вложения из payload ревизии RESULT с проверкой, что они принадлежат задаче. */
+/** Вложения из payload ревизии RESULT с проверкой, что они принадлежат разработке. */
 export async function loadAttachmentsByIds(
   taskId: string,
   ids: readonly string[],
@@ -201,7 +201,7 @@ export async function loadAttachmentsByIds(
   return ids.map((id) => byId.get(id)).filter((item): item is AttachmentInfo => item !== undefined);
 }
 
-/** Файл для скачивания с проверкой видимости задачи (§7.6). */
+/** Файл для скачивания с проверкой видимости разработки (§7.6). */
 export async function getAttachmentForDownload(
   id: string,
   viewer: ActionUser | null,

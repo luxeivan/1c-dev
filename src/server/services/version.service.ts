@@ -72,7 +72,7 @@ async function loadTask(slug: string) {
   const task = await prisma.task.findUnique({ where: { slug }, select: TASK_ACCESS_SELECT });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   return task;
@@ -82,7 +82,7 @@ async function loadTaskForEdit(slug: string, user: ActionUser) {
   const task = await loadTask(slug);
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на изменение версий задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на изменение версий разработки');
   }
 
   return task;
@@ -109,7 +109,7 @@ export async function listVersions(
   const task = await loadTask(taskSlug);
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const versions = await prisma.taskVersion.findMany({
@@ -139,7 +139,7 @@ export async function versionById(
   }
 
   if (!canViewTask(viewer, version.task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   return {
@@ -157,7 +157,7 @@ export async function versionById(
   };
 }
 
-/** Проверяет, что элементы и их ревизии принадлежат задаче; возвращает id ревизий. */
+/** Проверяет, что элементы и их ревизии принадлежат разработке; возвращает id ревизий. */
 async function resolveItems(taskId: string, items: VersionCreateInput['items']) {
   const rows = await prisma.element.findMany({
     where: { id: { in: items.map((item) => item.elementId) }, taskId },
@@ -173,7 +173,7 @@ async function resolveItems(taskId: string, items: VersionCreateInput['items']) 
     const element = byElement.get(item.elementId);
 
     if (element === undefined) {
-      throw new AppError('VALIDATION', 'Элемент не принадлежит задаче');
+      throw new AppError('VALIDATION', 'Элемент не принадлежит разработке');
     }
 
     const revision = element.revisions.find((rev) => rev.revisionNumber === item.revisionNumber);
@@ -186,7 +186,7 @@ async function resolveItems(taskId: string, items: VersionCreateInput['items']) 
   });
 }
 
-/** Ручной релиз задачи (§5.3): снимок выбранных ревизий. */
+/** Ручной релиз разработки (§5.3): снимок выбранных ревизий. */
 export async function createVersion(
   input: VersionCreateInput,
   user: ActionUser,
@@ -432,7 +432,7 @@ export async function diffVersions(
   const to = await versionById(toVersionId, viewer);
 
   if (from.taskSlug !== to.taskSlug) {
-    throw new AppError('VALIDATION', 'Версии относятся к разным задачам');
+    throw new AppError('VALIDATION', 'Версии относятся к разным разработкам');
   }
 
   return {

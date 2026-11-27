@@ -60,6 +60,8 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 `TaskListItem`: `id, slug, title, status, isPublic, categoryId, categoryName, authorName, tags[], elementCount, createdAt, updatedAt, canEdit`.
 Смена публичности другим пользователем (админ) пишет `AuditLog` (`PUBLISH`/`UNPUBLISH`) и `Notification` автору.
 
+`task.authors` (public) — `{ id, name, tasksCount }[]`: авторы видимых разработок для фильтра.
+
 ### `element`
 
 | Процедура | Доступ | Вход | Выход |

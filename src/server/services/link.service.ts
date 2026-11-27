@@ -54,11 +54,11 @@ async function loadTaskForEdit(taskSlug: string, user: ActionUser) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canEditTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   return task;
@@ -80,11 +80,11 @@ export async function listTaskLinks(
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const links = await prisma.link.findMany({
@@ -130,7 +130,7 @@ export async function updateLink(input: LinkUpdateInput, user: ActionUser): Prom
   }
 
   if (!canEditTask(user, link.task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   const type = input.type ?? link.type;
@@ -177,7 +177,7 @@ export async function deleteLink(id: string, user: ActionUser): Promise<{ id: st
   }
 
   if (!canEditTask(user, link.task)) {
-    throw new AppError('FORBIDDEN', 'Нет прав на редактирование задачи');
+    throw new AppError('FORBIDDEN', 'Нет прав на редактирование разработки');
   }
 
   await prisma.link.delete({ where: { id: link.id } });

@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
  * Этап 5: вложения — загрузка, дедупликация, фиксация в ревизии RESULT, скачивание гостем.
@@ -33,14 +33,8 @@ test.describe.serial('вложения', () => {
     await context.close();
   });
 
-  test('регистрация и создание задачи', async () => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Файлы');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page).toHaveURL(/\/profile/, { timeout: 60_000 });
+  test('регистрация и создание разработки', async () => {
+    await register(page, 'E2E Файлы', email, password);
 
     slug = await createTask(page, taskTitle);
   });
@@ -87,8 +81,8 @@ test.describe.serial('вложения', () => {
     await expect(page.getByText('ревизий результата: 1')).toBeVisible();
   });
 
-  test('файл доступен только после публикации задачи', async () => {
-    // Приватную задачу гость не видит — ссылка на файл отдаёт 403/404.
+  test('файл доступен только после публикации разработки', async () => {
+    // Приватную разработку гость не видит — ссылка на файл отдаёт 403/404.
     const privateLink = await page
       .goto(`/tasks/${slug}/results`)
       .then(() => page.getByRole('link', { name: fileName }).getAttribute('href'));
@@ -109,9 +103,9 @@ test.describe.serial('вложения', () => {
     await guestContext.close();
   });
 
-  test('гость скачивает результат опубликованной задачи', async () => {
+  test('гость скачивает результат опубликованной разработки', async () => {
     await page.goto(`/tasks/${slug}/edit`);
-    await page.getByRole('switch', { name: 'Публичная задача' }).click();
+    await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
       .filter({ hasText: 'Статус' })

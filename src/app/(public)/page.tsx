@@ -7,7 +7,8 @@ export default function HomePage() {
       <h1 className="hero__title">Hello, {APP_NAME}</h1>
       <p className="hero__lead">{APP_TAGLINE}</p>
       <p className="hero__note">
-        Этап 1: скелет проекта и инфраструктура. Дальше — задачи, ревизии, версии, публичная часть.
+        Этап 1: скелет проекта и инфраструктура. Дальше — разработки, ревизии, версии, публичная
+        часть.
       </p>
     </section>
   );

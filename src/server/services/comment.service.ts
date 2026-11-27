@@ -30,13 +30,13 @@ async function loadTask(slug: string) {
   });
 
   if (task === null) {
-    throw new AppError('NOT_FOUND', 'Задача не найдена');
+    throw new AppError('NOT_FOUND', 'Разработка не найдена');
   }
 
   return task;
 }
 
-/** Комментарии задачи (§4.2): видны всем, кто видит задачу. */
+/** Комментарии разработки (§4.2): видны всем, кто видит разработку. */
 export async function listComments(
   taskSlug: string,
   viewer: ActionUser | null,
@@ -44,7 +44,7 @@ export async function listComments(
   const task = await loadTask(taskSlug);
 
   if (!canViewTask(viewer, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const comments = await prisma.comment.findMany({
@@ -79,7 +79,7 @@ export async function createComment(
   const task = await loadTask(taskSlug);
 
   if (!canViewTask(user, task)) {
-    throw new AppError('FORBIDDEN', 'Задача недоступна');
+    throw new AppError('FORBIDDEN', 'Разработка недоступна');
   }
 
   const comment = await prisma.comment.create({

@@ -12,7 +12,7 @@ import { TaskForm } from '@/components/task/task-form';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Редактирование задачи',
+  title: 'Редактирование разработки',
 };
 
 type PageProps = { params: { slug: string } };
@@ -65,7 +65,7 @@ export default async function EditTaskPage({ params }: PageProps) {
         <div>
           <Link href={`/tasks/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
-              К задаче
+              К разработке
             </Button>
           </Link>
           <h1 className="page-section__title">Редактирование</h1>
@@ -77,7 +77,7 @@ export default async function EditTaskPage({ params }: PageProps) {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="Публичная задача видна гостям, если статус не «Черновик»."
+        message="Публичная разработка видна гостям, если статус не «Черновик»."
       />
 
       <Space direction="vertical" size={16} style={{ width: '100%', marginBottom: 16 }}>

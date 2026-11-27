@@ -73,7 +73,7 @@ export function AdminCategories() {
   const onDelete = (row: CategoryRow): void => {
     Modal.confirm({
       title: `Удалить категорию «${row.name}»?`,
-      content: `У ${row.taskCount} задач категория станет пустой.`,
+      content: `У ${row.taskCount} разработок категория станет пустой.`,
       okText: 'Удалить',
       okButtonProps: { danger: true },
       cancelText: 'Отмена',
@@ -115,7 +115,7 @@ export function AdminCategories() {
             render: (value: string | null) =>
               value === null ? '—' : (rows.find((row) => row.id === value)?.name ?? '—'),
           },
-          { title: 'Задач', dataIndex: 'taskCount', width: 90 },
+          { title: 'Разработок', dataIndex: 'taskCount', width: 90 },
           { title: 'Порядок', dataIndex: 'sortOrder', width: 100 },
           {
             title: 'Действия',

@@ -13,7 +13,7 @@ function contentDisposition(filename: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-/** Скачивание файла: `/api/files/<attachmentId>` с проверкой доступа к задаче (§7.6). */
+/** Скачивание файла: `/api/files/<attachmentId>` с проверкой доступа к разработке (§7.6). */
 export async function GET(
   _request: Request,
   { params }: { params: { path: string[] } },

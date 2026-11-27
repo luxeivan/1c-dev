@@ -8,7 +8,7 @@ import { PromptManager } from '@/components/element/prompt-manager';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Промты задачи',
+  title: 'Промты разработки',
 };
 
 type PageProps = { params: { slug: string } };
@@ -49,7 +49,7 @@ export default async function TaskPromptsPage({ params }: PageProps) {
         <div>
           <Link href={`/tasks/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
-              К задаче
+              К разработке
             </Button>
           </Link>
           <h1 className="page-section__title">Промты</h1>

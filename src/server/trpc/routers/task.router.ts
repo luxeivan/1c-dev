@@ -16,6 +16,7 @@ import {
 import {
   createTask,
   getTaskForViewer,
+  listTaskAuthors,
   payloadText,
   restoreTask,
   softDeleteTask,
@@ -26,7 +27,7 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from '@/s
 import { viewerOf } from '@/server/trpc/viewer';
 
 export const taskRouter = router({
-  /** Список задач с серверной пагинацией, сортировкой и фильтрами (§5.1, §6). */
+  /** Список разработок с серверной пагинацией, сортировкой и фильтрами (§5.1, §6). */
   list: publicProcedure.input(taskListSchema).query(async ({ ctx, input }) => {
     const viewer = viewerOf(ctx.session);
     const where = buildTaskWhere(viewer, input);
@@ -50,7 +51,16 @@ export const taskRouter = router({
     };
   }),
 
-  /** Все задачи, включая soft-deleted (админка §5.4). */
+  /** Авторы видимых разработок — для фильтра по автору. */
+  authors: publicProcedure.query(async ({ ctx }) => {
+    try {
+      return await listTaskAuthors(viewerOf(ctx.session));
+    } catch (error) {
+      throwTrpcError(error);
+    }
+  }),
+
+  /** Все разработки, включая soft-deleted (админка §5.4). */
   adminList: adminProcedure.input(adminTaskListSchema).query(async ({ ctx, input }) => {
     const where: {
       deletedAt?: null | { not: null };
@@ -109,7 +119,7 @@ export const taskRouter = router({
     };
   }),
 
-  /** Карточка задачи (для детальной страницы). */
+  /** Карточка разработки (для детальной страницы). */
   bySlug: publicProcedure.input(taskSlugSchema).query(async ({ ctx, input }) => {
     const viewer = viewerOf(ctx.session);
 

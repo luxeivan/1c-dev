@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * Области применения задачи (§4.2): каждая привязка — элемент `APP_AREA`,
+ * Области применения разработки (§4.2): каждая привязка — элемент `APP_AREA`,
  * своя область создаётся как pending и ждёт подтверждения админом.
  */
 export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: Props) {
@@ -144,7 +144,7 @@ export function ApplicationAreaPicker({ taskSlug, options, attached, canEdit }: 
                 Предложить область
               </Button>
               <span className="text-secondary">
-                <DeleteOutlined /> после создания её нужно прикрепить к задаче
+                <DeleteOutlined /> после создания её нужно прикрепить к разработке
               </span>
             </Space>
           </>

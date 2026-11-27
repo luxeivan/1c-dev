@@ -71,10 +71,10 @@ describe('parseTaskListParams', () => {
 
 describe('taskCreateSchema', () => {
   it('обрезает название и задаёт дефолты', () => {
-    const parsed = taskCreateSchema.parse({ title: '  Моя задача  ' });
+    const parsed = taskCreateSchema.parse({ title: '  Моя разработка  ' });
 
     expect(parsed).toEqual({
-      title: 'Моя задача',
+      title: 'Моя разработка',
       status: 'DRAFT',
       isPublic: false,
       categoryId: null,

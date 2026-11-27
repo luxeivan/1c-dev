@@ -6,13 +6,15 @@ import type { TaskListInput, TaskSortField } from '@/lib/validators/task';
 import { canEditTask } from '@/server/middleware/rbac';
 
 /**
- * Чистые построители Prisma-запросов для списка задач.
+ * Чистые построители Prisma-запросов для списка разработок.
  * Видимость (гость / пользователь / админ) — AGENTS.md §5.1.
  */
 
 export type Viewer = { id: string; role: 'USER' | 'ADMIN' } | null;
 
-export function buildTaskWhere(viewer: Viewer, filters: TaskListInput): Prisma.TaskWhereInput {
+export type TaskFilterInput = Omit<TaskListInput, 'page' | 'pageSize'>;
+
+export function buildTaskWhere(viewer: Viewer, filters: TaskFilterInput): Prisma.TaskWhereInput {
   const where: Prisma.TaskWhereInput = {};
 
   if (viewer === null) {

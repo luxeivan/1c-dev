@@ -32,7 +32,7 @@ function task(overrides: Partial<TaskAccessShape> = {}): TaskAccessShape {
   };
 }
 
-describe('видимость задач (§5.1)', () => {
+describe('видимость разработок (§5.1)', () => {
   it('гость видит только public + не draft + не удалённые', () => {
     expect(isPubliclyVisible(task())).toBe(true);
     expect(isPubliclyVisible(task({ isPublic: false }))).toBe(false);
@@ -40,7 +40,7 @@ describe('видимость задач (§5.1)', () => {
     expect(isPubliclyVisible(task({ deletedAt: new Date() }))).toBe(false);
   });
 
-  it('гость не видит приватные задачи', () => {
+  it('гость не видит приватные разработки', () => {
     expect(canViewTask(null, task({ isPublic: false }))).toBe(false);
   });
 
@@ -57,12 +57,12 @@ describe('видимость задач (§5.1)', () => {
 });
 
 describe('права на изменение (§5.4)', () => {
-  it('гость не может создавать задачи', () => {
+  it('гость не может создавать разработки', () => {
     expect(canCreateTask(null)).toBe(false);
     expect(canCreateTask(otherUser)).toBe(true);
   });
 
-  it('автор может редактировать/удалять/публиковать свою задачу', () => {
+  it('автор может редактировать/удалять/публиковать свою разработку', () => {
     expect(canEditTask(author, task())).toBe(true);
     expect(canDeleteTask(author, task())).toBe(true);
     expect(canPublishTask(author, task())).toBe(true);
@@ -74,12 +74,12 @@ describe('права на изменение (§5.4)', () => {
     expect(canPublishTask(otherUser, task())).toBe(false);
   });
 
-  it('админ может редактировать чужую задачу', () => {
+  it('админ может редактировать чужую разработку', () => {
     expect(canEditTask(admin, task())).toBe(true);
     expect(canDeleteTask(admin, task())).toBe(true);
   });
 
-  it('удалённую задачу нельзя редактировать даже админу (только восстановить)', () => {
+  it('удалённую разработку нельзя редактировать даже админу (только восстановить)', () => {
     expect(canEditTask(admin, task({ deletedAt: new Date() }))).toBe(false);
     expect(canRestoreTask(admin)).toBe(true);
     expect(canRestoreTask(author)).toBe(false);

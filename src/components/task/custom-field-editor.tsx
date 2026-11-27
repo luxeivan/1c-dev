@@ -57,7 +57,7 @@ function displayValue(value: unknown): string {
   return '—';
 }
 
-/** Кастомные поля задачи (§4.2): значения валидируются по типу поля на сервере. */
+/** Кастомные поля разработки (§4.2): значения валидируются по типу поля на сервере. */
 export function CustomFieldEditor({ taskSlug, fields, values, canEdit }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();

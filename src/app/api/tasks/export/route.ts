@@ -9,7 +9,7 @@ import { viewerOf } from '@/server/trpc/viewer';
 
 export const dynamic = 'force-dynamic';
 
-/** Экспорт списка задач в Excel с учётом текущих фильтров (§6). */
+/** Экспорт списка разработок в Excel с учётом текущих фильтров (§6). */
 export async function GET(request: Request): Promise<Response> {
   const session = await getServerSession(authOptions);
   const viewer = viewerOf(session);
@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
   const workbook = new Workbook();
   workbook.creator = 'Каталог 1С-разработок';
   workbook.created = new Date();
-  const sheet = workbook.addWorksheet('Задачи', {
+  const sheet = workbook.addWorksheet('Разработки', {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
 

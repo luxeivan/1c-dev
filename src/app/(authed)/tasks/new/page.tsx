@@ -4,7 +4,7 @@ import { TaskForm } from '@/components/task/task-form';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Новая задача',
+  title: 'Новая разработка',
 };
 
 export default async function NewTaskPage() {
@@ -15,7 +15,7 @@ export default async function NewTaskPage() {
     <section className="page-section">
       <div className="page-section__head">
         <div>
-          <h1 className="page-section__title">Новая задача</h1>
+          <h1 className="page-section__title">Новая разработка</h1>
           <p className="page-section__hint">
             Название и метаданные — сейчас. Идея, промты и результаты появятся на этапе 4.
           </p>

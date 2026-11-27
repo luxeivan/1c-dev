@@ -23,7 +23,7 @@ type AdminTaskRow = {
   updatedAt: string;
 };
 
-/** Модерация задач: публичность и восстановление soft-deleted (§5.4). */
+/** Модерация разработок: публичность и восстановление soft-deleted (§5.4). */
 export function AdminTasks() {
   const utils = trpc.useUtils();
   const { message } = AntApp.useApp();
@@ -43,17 +43,17 @@ export function AdminTasks() {
   const onRestore = async (slug: string): Promise<void> => {
     try {
       await restore.mutateAsync({ slug });
-      message.success('Задача восстановлена');
+      message.success('Разработка восстановлена');
       await reload();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Не удалось восстановить задачу');
+      message.error(error instanceof Error ? error.message : 'Не удалось восстановить разработку');
     }
   };
 
   const onTogglePublic = async (slug: string, isPublic: boolean): Promise<void> => {
     try {
       await updateTask.mutateAsync({ slug, isPublic });
-      message.success(isPublic ? 'Задача опубликована' : 'Задача снята с публикации');
+      message.success(isPublic ? 'Разработка опубликована' : 'Разработка снята с публикации');
       await reload();
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'Не удалось изменить публичность');
@@ -63,16 +63,16 @@ export function AdminTasks() {
   const onRemove = async (slug: string): Promise<void> => {
     try {
       await removeTask.mutateAsync({ slug });
-      message.success('Задача скрыта (soft-delete)');
+      message.success('Разработка скрыта (soft-delete)');
       await reload();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Не удалось удалить задачу');
+      message.error(error instanceof Error ? error.message : 'Не удалось удалить разработку');
     }
   };
 
   return (
     <Card
-      title="Задачи"
+      title="Разработки"
       extra={
         <Space size={8} wrap>
           <Input.Search
@@ -114,7 +114,7 @@ export function AdminTasks() {
         }}
         columns={[
           {
-            title: 'Задача',
+            title: 'Разработка',
             dataIndex: 'title',
             render: (title: string, row) => (
               <Space direction="vertical" size={0}>

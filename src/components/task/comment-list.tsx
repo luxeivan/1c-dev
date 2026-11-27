@@ -29,7 +29,7 @@ type Props = {
   canComment: boolean;
 };
 
-/** Комментарии задачи (Markdown); редактировать/удалять можно свои, админ — любые. */
+/** Комментарии разработки (Markdown); редактировать/удалять можно свои, админ — любые. */
 export function CommentList({ taskSlug, comments, canComment }: Props) {
   const router = useRouter();
   const { message } = AntApp.useApp();

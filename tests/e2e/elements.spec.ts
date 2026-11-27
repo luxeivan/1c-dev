@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
-import { createTask } from './helpers';
+import { createTask, register } from './helpers';
 
 /**
  * Этап 4: элементы и ревизии — идея (checksum-дедуп), промты, история и diff.
@@ -28,14 +28,8 @@ test.describe.serial('элементы и ревизии', () => {
     await context.close();
   });
 
-  test('регистрация и создание задачи', async () => {
-    await page.goto('/register');
-    await page.getByLabel('Имя').fill('E2E Ревизии');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Пароль', { exact: true }).fill(password);
-    await page.getByLabel('Повторите пароль').fill(password);
-    await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page).toHaveURL(/\/profile/, { timeout: 60_000 });
+  test('регистрация и создание разработки', async () => {
+    await register(page, 'E2E Ревизии', email, password);
 
     slug = await createTask(page, taskTitle);
   });
@@ -110,9 +104,9 @@ test.describe.serial('элементы и ревизии', () => {
     await expect(updatedCard.locator('.diff-line--add').first()).toContainText('сводку');
   });
 
-  test('гость видит идею и промт опубликованной задачи', async () => {
+  test('гость видит идею и промт опубликованной разработки', async () => {
     await page.goto(`/tasks/${slug}/edit`);
-    await page.getByRole('switch', { name: 'Публичная задача' }).click();
+    await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
       .filter({ hasText: 'Статус' })

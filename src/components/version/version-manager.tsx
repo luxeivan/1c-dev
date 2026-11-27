@@ -299,7 +299,10 @@ export function VersionManager({ taskSlug, versions, elements, canEdit }: Props)
           />
 
           {elements.length === 0 ? (
-            <Empty description="В задаче пока нет элементов" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            <Empty
+              description="В разработке пока нет элементов"
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+            />
           ) : (
             elements.map((element) => (
               <Space key={element.id} size={12} wrap>

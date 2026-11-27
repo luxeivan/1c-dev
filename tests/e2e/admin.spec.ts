@@ -51,7 +51,7 @@ test.describe.serial('админка', () => {
     // Навигация в шапке: гостю доступны два пункта, авторизованному админу — четыре.
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     await expect(nav.getByRole('link', { name: 'Главная' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Задачи' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Разработки' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Профиль' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Админка' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Пользователи' })).toBeVisible();

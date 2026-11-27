@@ -46,10 +46,10 @@ describe('diffLines', () => {
   });
 
   it('пустой текст сравнивается с непустым', () => {
-    const result = diffLines('', 'задача');
+    const result = diffLines('', 'разработка');
 
     expect(result.summary.added).toBe(1);
-    expect(result.lines.at(-1)).toMatchObject({ type: 'add', text: 'задача' });
+    expect(result.lines.at(-1)).toMatchObject({ type: 'add', text: 'разработка' });
   });
 
   it('большие документы не строят LCS (грубая замена)', () => {

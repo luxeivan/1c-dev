@@ -18,7 +18,7 @@ import { viewerOf } from '@/server/trpc/viewer';
 const taskSlugSchema = z.object({ taskSlug: z.string().trim().min(1) });
 
 export const commentRouter = router({
-  /** Комментарии задачи (Markdown), видны всем, кто видит задачу. */
+  /** Комментарии разработки (Markdown), видны всем, кто видит разработку. */
   list: publicProcedure.input(taskSlugSchema).query(async ({ ctx, input }) => {
     try {
       return await listComments(input.taskSlug, viewerOf(ctx.session));

@@ -36,7 +36,7 @@ describe('admin role/active schemas', () => {
 });
 
 describe('adminTaskListSchema', () => {
-  it('по умолчанию показывает все задачи', () => {
+  it('по умолчанию показывает все разработки', () => {
     expect(adminTaskListSchema.parse({}).deleted).toBe('all');
   });
 

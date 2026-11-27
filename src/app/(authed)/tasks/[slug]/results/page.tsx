@@ -8,7 +8,7 @@ import { ResultManager } from '@/components/element/result-manager';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Результаты задачи',
+  title: 'Результаты разработки',
 };
 
 type PageProps = { params: { slug: string } };
@@ -47,7 +47,7 @@ export default async function TaskResultsPage({ params }: PageProps) {
         <div>
           <Link href={`/tasks/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
-              К задаче
+              К разработке
             </Button>
           </Link>
           <h1 className="page-section__title">Результаты</h1>
@@ -59,7 +59,7 @@ export default async function TaskResultsPage({ params }: PageProps) {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="Файлы хранятся на сервере и доступны только тем, кто видит задачу. Проверяется расширение, размер и «magic bytes»."
+        message="Файлы хранятся на сервере и доступны только тем, кто видит разработку. Проверяется расширение, размер и «magic bytes»."
       />
 
       <ResultManager

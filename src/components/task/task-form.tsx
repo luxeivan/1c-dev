@@ -55,7 +55,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
           tagIds: values.tagIds,
         });
 
-        message.success('Задача создана');
+        message.success('Разработка создана');
         router.push(`/tasks/${created.slug}/edit`);
         router.refresh();
 
@@ -78,7 +78,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
       message.success('Изменения сохранены');
       router.refresh();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Не удалось сохранить задачу');
+      message.error(error instanceof Error ? error.message : 'Не удалось сохранить разработку');
     } finally {
       setSaving(false);
     }
@@ -90,19 +90,19 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
     }
 
     Modal.confirm({
-      title: 'Удалить задачу?',
-      content: 'Задача будет скрыта (soft-delete). Восстановить сможет администратор.',
+      title: 'Удалить разработку?',
+      content: 'Разработка будет скрыта (soft-delete). Восстановить сможет администратор.',
       okText: 'Удалить',
       okButtonProps: { danger: true },
       cancelText: 'Отмена',
       onOk: async () => {
         try {
           await removeMutation.mutateAsync({ slug: initial.slug });
-          message.success('Задача удалена');
+          message.success('Разработка удалена');
           router.push('/tasks');
           router.refresh();
         } catch (error) {
-          message.error(error instanceof Error ? error.message : 'Не удалось удалить задачу');
+          message.error(error instanceof Error ? error.message : 'Не удалось удалить разработку');
         }
       },
     });
@@ -147,7 +147,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
             />
           </Form.Item>
 
-          <Form.Item label="Публичная задача" name="isPublic" valuePropName="checked">
+          <Form.Item label="Публичная разработка" name="isPublic" valuePropName="checked">
             <Switch checkedChildren="Да" unCheckedChildren="Нет" />
           </Form.Item>
         </Space>
@@ -168,7 +168,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
 
         <Space size={12} wrap>
           <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving}>
-            {mode === 'create' ? 'Создать задачу' : 'Сохранить'}
+            {mode === 'create' ? 'Создать разработку' : 'Сохранить'}
           </Button>
           <Button
             onClick={() =>

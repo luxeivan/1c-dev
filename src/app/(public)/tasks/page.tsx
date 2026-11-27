@@ -5,7 +5,7 @@ import { parseTaskListParams } from '@/lib/validators/task';
 import { createServerCaller } from '@/server/trpc/caller';
 
 export const metadata: Metadata = {
-  title: 'Задачи',
+  title: 'Разработки',
 };
 
 type PageProps = {
@@ -16,10 +16,11 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const filters = parseTaskListParams(searchParams);
   const caller = await createServerCaller();
 
-  const [list, categories, tags, me] = await Promise.all([
+  const [list, categories, tags, authors, me] = await Promise.all([
     caller.task.list(filters),
     caller.category.list(),
     caller.tag.list(),
+    caller.task.authors(),
     caller.auth.me(),
   ]);
 
@@ -27,11 +28,11 @@ export default async function TasksPage({ searchParams }: PageProps) {
     <section className="page-section">
       <div className="page-section__head">
         <div>
-          <h1 className="page-section__title">Задачи</h1>
+          <h1 className="page-section__title">Разработки</h1>
           <p className="page-section__hint">
             {me === null
-              ? 'Публичные задачи каталога. Войдите, чтобы увидеть приватные.'
-              : 'Все доступные вам задачи каталога.'}
+              ? 'Публичные разработки каталога. Войдите, чтобы увидеть приватные.'
+              : 'Все доступные вам разработки каталога.'}
           </p>
         </div>
       </div>
@@ -41,6 +42,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
         filters={filters}
         categories={categories.map((category) => ({ id: category.id, name: category.name }))}
         tags={tags.map((tag) => ({ id: tag.id, name: tag.name }))}
+        authors={authors.map((author) => ({ id: author.id, name: author.name }))}
         canCreate={me !== null}
       />
     </section>
