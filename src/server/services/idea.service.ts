@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, TaskStatus } from '@prisma/client';
 
 import { slugify, uniqueSlug } from '@/lib/utils/slug';
 import type {
@@ -32,6 +32,7 @@ export type IdeaListItem = {
   slug: string;
   title: string;
   description: string;
+  status: TaskStatus;
   isPublic: boolean;
   ideaTypeName: string | null;
   authorId: string;
@@ -53,6 +54,7 @@ const IDEA_LIST_SELECT = {
   slug: true,
   title: true,
   description: true,
+  status: true,
   isPublic: true,
   ideaTypeId: true,
   authorId: true,
@@ -68,6 +70,7 @@ type IdeaListRow = {
   slug: string;
   title: string;
   description: string;
+  status: TaskStatus;
   isPublic: boolean;
   ideaTypeId: string | null;
   authorId: string;
@@ -84,6 +87,7 @@ function toListItem(row: IdeaListRow): IdeaListItem {
     slug: row.slug,
     title: row.title,
     description: row.description,
+    status: row.status,
     isPublic: row.isPublic,
     ideaTypeName: row.ideaType?.name ?? null,
     authorId: row.authorId,
@@ -100,6 +104,11 @@ function buildIdeaWhere(viewer: ActionUser | null, filters: IdeaListInput): Pris
 
   if (viewer === null) {
     where.isPublic = true;
+    where.status = { not: 'DRAFT' };
+  }
+
+  if (filters.status !== undefined) {
+    where.status = filters.status;
   }
 
   if (filters.ideaTypeId !== undefined) {
@@ -239,6 +248,7 @@ export async function createIdea(input: IdeaInput, author: ActionUser): Promise<
       slug: await generateIdeaSlug(input.title),
       title: input.title,
       description: input.description,
+      status: input.status,
       ideaTypeId: input.ideaTypeId,
       isPublic: input.isPublic,
       authorId: author.id,
@@ -302,6 +312,7 @@ export async function updateIdea(input: IdeaUpdateInput, user: ActionUser): Prom
     data: {
       title: input.title,
       description: input.description,
+      status: input.status,
       ideaTypeId: input.ideaTypeId,
       isPublic: input.isPublic,
       pdfAttachmentId: input.pdfAttachmentId,

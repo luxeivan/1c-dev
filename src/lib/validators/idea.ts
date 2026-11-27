@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DEFAULT_PAGE_SIZE } from '@/lib/validators/task';
+import { DEFAULT_PAGE_SIZE, TASK_STATUSES } from '@/lib/validators/task';
 
 export const IDEA_SORT_FIELDS = ['updatedAt', 'createdAt', 'title'] as const;
 export type IdeaSortField = (typeof IDEA_SORT_FIELDS)[number];
@@ -12,6 +12,7 @@ export const ideaListSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(DEFAULT_PAGE_SIZE),
   ideaTypeId: id.optional(),
   authorId: id.optional(),
+  status: z.enum(TASK_STATUSES).optional(),
   search: z.string().trim().max(200, 'Слишком длинный запрос').optional(),
   sort: z.enum(IDEA_SORT_FIELDS).default('updatedAt'),
   order: z.enum(['asc', 'desc']).default('desc'),
@@ -37,6 +38,7 @@ export const ideaInputSchema = z.object({
     .trim()
     .min(3, 'Наименование не короче 3 символов')
     .max(200, 'Наименование слишком длинное'),
+  status: z.enum(TASK_STATUSES).default('DRAFT'),
   description: z.string().trim().max(100_000, 'Описание слишком длинное').default(''),
   ideaTypeId: id.nullable().default(null),
   isPublic: z.boolean().default(false),
@@ -82,6 +84,7 @@ export function parseIdeaListParams(
     pageSize: shape.pageSize.catch(DEFAULT_PAGE_SIZE).parse(single('pageSize')),
     ideaTypeId: shape.ideaTypeId.catch(undefined).parse(single('ideaTypeId')),
     authorId: shape.authorId.catch(undefined).parse(single('authorId')),
+    status: shape.status.catch(undefined).parse(single('status')),
     search: shape.search.catch(undefined).parse(single('search')),
     sort: shape.sort.catch('updatedAt').parse(single('sort')),
     order: shape.order.catch('desc').parse(single('order')),

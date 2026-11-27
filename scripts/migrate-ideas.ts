@@ -122,6 +122,7 @@ async function main(): Promise<void> {
         title: task.title,
         description: text,
         isPublic: task.isPublic,
+        status: task.isPublic ? 'DONE' : 'DRAFT',
         authorId: task.authorId,
       },
       select: { id: true },

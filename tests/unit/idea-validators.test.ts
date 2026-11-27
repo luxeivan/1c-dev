@@ -76,12 +76,18 @@ describe('ideaInputSchema', () => {
     expect(ideaInputSchema.safeParse({ title: 'Идея' }).success).toBe(true);
   });
 
-  it('по умолчанию идея приватная и без описания', () => {
+  it('по умолчанию идея приватная, черновик, без описания', () => {
     expect(ideaInputSchema.parse({ title: 'Идея' })).toEqual({
       title: 'Идея',
+      status: 'DRAFT',
       description: '',
       ideaTypeId: null,
       isPublic: false,
     });
+  });
+
+  it('статус проверяется по списку как у разработок', () => {
+    expect(ideaInputSchema.safeParse({ title: 'Идея', status: 'DONE' }).success).toBe(true);
+    expect(ideaInputSchema.safeParse({ title: 'Идея', status: 'UNKNOWN' }).success).toBe(false);
   });
 });

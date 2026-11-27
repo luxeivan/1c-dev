@@ -8,7 +8,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 
+import { TaskStatusTag } from '@/components/task/task-tags';
+import { TASK_STATUS_LABELS } from '@/lib/constants';
 import type { ideaListSchema } from '@/lib/validators/idea';
+import { TASK_STATUSES, type TaskStatusValue } from '@/lib/validators/task';
 import type { IdeaListItem } from '@/server/services/idea.service';
 
 type IdeaFilters = z.infer<typeof ideaListSchema>;
@@ -38,6 +41,10 @@ function buildQuery(filters: IdeaFilters): string {
 
   if (filters.authorId !== undefined) {
     params.set('authorId', filters.authorId);
+  }
+
+  if (filters.status !== undefined) {
+    params.set('status', filters.status);
   }
 
   if (filters.search !== undefined && filters.search !== '') {
@@ -115,6 +122,18 @@ export function IdeaList({ data, filters, types, authors, canCreate }: Props) {
             options={types.map((type) => ({ value: type.id, label: type.name }))}
           />
           <Select
+            id="idea-status-filter"
+            placeholder="Статус"
+            allowClear
+            style={{ minWidth: 170 }}
+            value={filters.status}
+            onChange={(value: TaskStatusValue | undefined) => navigate({ status: value })}
+            options={TASK_STATUSES.map((status) => ({
+              value: status,
+              label: TASK_STATUS_LABELS[status],
+            }))}
+          />
+          <Select
             id="idea-author-filter"
             placeholder="Автор"
             allowClear
@@ -177,6 +196,12 @@ export function IdeaList({ data, filters, types, authors, canCreate }: Props) {
                 </Typography.Text>
               </Space>
             ),
+          },
+          {
+            title: 'Статус',
+            key: 'status',
+            width: 150,
+            render: (_value, row) => <TaskStatusTag status={row.status} />,
           },
           {
             title: 'Вид',
