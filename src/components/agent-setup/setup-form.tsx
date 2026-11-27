@@ -139,7 +139,16 @@ export function SetupForm({ initial }: Props) {
         </Space>
 
         <Form.Item label="Описание">
-          <MarkdownEditor value={description} onChange={setDescription} rows={10} />
+          <MarkdownEditor
+            value={description}
+            onChange={setDescription}
+            rows={10}
+            upload={
+              initial === undefined
+                ? undefined
+                : { entityType: 'AGENT_SETUP', entitySlug: initial.slug }
+            }
+          />
         </Form.Item>
 
         {LISTS.map((list) => (

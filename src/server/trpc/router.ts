@@ -10,6 +10,7 @@ import { elementRouter } from '@/server/trpc/routers/element.router';
 import { ideaRouter } from '@/server/trpc/routers/idea.router';
 import { linkRouter } from '@/server/trpc/routers/link.router';
 import { notificationRouter } from '@/server/trpc/routers/notification.router';
+import { reactionRouter } from '@/server/trpc/routers/reaction.router';
 import { settingRouter } from '@/server/trpc/routers/setting.router';
 import { tagRouter } from '@/server/trpc/routers/tag.router';
 import { taskRouter } from '@/server/trpc/routers/task.router';
@@ -23,6 +24,7 @@ export const appRouter = router({
   element: elementRouter,
   idea: ideaRouter,
   agentSetup: agentSetupRouter,
+  reaction: reactionRouter,
   attachment: attachmentRouter,
   link: linkRouter,
   comment: commentRouter,

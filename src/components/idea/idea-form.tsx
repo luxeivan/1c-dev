@@ -106,7 +106,14 @@ export function IdeaForm({ types, initial }: Props) {
         </Form.Item>
 
         <Form.Item label="Описание">
-          <MarkdownEditor value={description} onChange={setDescription} rows={12} />
+          <MarkdownEditor
+            value={description}
+            onChange={setDescription}
+            rows={12}
+            upload={
+              initial === undefined ? undefined : { entityType: 'IDEA', entitySlug: initial.slug }
+            }
+          />
         </Form.Item>
 
         <Form.Item name="isPublic" valuePropName="checked">

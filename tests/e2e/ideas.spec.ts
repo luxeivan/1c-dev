@@ -75,6 +75,22 @@ test.describe.serial('идеи', () => {
     await expect(page.getByRole('heading', { name: `${title} (обновлено)` })).toBeVisible();
   });
 
+  test('лайк и просмотр идеи', async () => {
+    await page.goto(`/ideas/${slug}`);
+
+    await expect(page.getByLabel('Просмотры')).toContainText('1', { timeout: 20_000 });
+
+    await page.getByLabel('Лайк').click();
+    await expect(page.getByLabel('Лайк')).toContainText('1');
+
+    await page.reload();
+    await expect(page.getByLabel('Лайк')).toContainText('1');
+    await expect(page.getByLabel('Просмотры')).toContainText('1');
+
+    await page.getByLabel('Лайк').click();
+    await expect(page.getByLabel('Лайк')).toContainText('0');
+  });
+
   test('приватная идея недоступна гостю', async ({ browser }) => {
     await page.goto(`/ideas/${slug}/edit`);
     await page.getByText('Публичная идея (видна гостям)').click();

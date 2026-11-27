@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 
+import { readSetupItems } from '@/lib/utils/agent-setup';
 import { slugify, uniqueSlug } from '@/lib/utils/slug';
 import type {
   AgentSetupInput,
@@ -99,32 +100,6 @@ function toListItem(row: ListRow): AgentSetupListItem {
   };
 }
 
-/** JSON-список → массив элементов (устойчиво к старым значениям). */
-export function readItems(value: Prisma.JsonValue): AgentSetupItem[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.flatMap((item) => {
-    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-      return [];
-    }
-
-    const record = item as { name?: unknown; url?: unknown };
-
-    if (typeof record.name !== 'string' || record.name.trim() === '') {
-      return [];
-    }
-
-    return [
-      {
-        name: record.name,
-        url: typeof record.url === 'string' ? record.url : '',
-      },
-    ];
-  });
-}
-
 function buildWhere(
   viewer: ActionUser | null,
   filters: AgentSetupListInput,
@@ -185,6 +160,38 @@ export async function listAgentSetups(
   ]);
 
   return { rows: rows.map(toListItem), total, page: filters.page, pageSize: filters.pageSize };
+}
+
+export type AgentSetupExportRow = AgentSetupListItem & {
+  programsText: string;
+  skillsText: string;
+  configFilesText: string;
+};
+
+/** Экспорт списка (до 5000 строк) с учётом фильтров, включая вложенные списки. */
+export async function listAgentSetupsForExport(
+  viewer: ActionUser | null,
+  filters: Omit<AgentSetupListInput, 'page' | 'pageSize'>,
+): Promise<AgentSetupExportRow[]> {
+  const rows = await prisma.agentSetup.findMany({
+    where: buildWhere(viewer, { ...filters, page: 1, pageSize: 100 }),
+    orderBy: [
+      { [filters.sort]: filters.order },
+      { id: 'asc' },
+    ] as Prisma.AgentSetupOrderByWithRelationInput[],
+    take: 5000,
+    select: { ...LIST_SELECT, programs: true, skills: true, configFiles: true },
+  });
+
+  const join = (items: AgentSetupItem[]): string =>
+    items.map((item) => (item.url === '' ? item.name : `${item.name} (${item.url})`)).join('; ');
+
+  return rows.map((row) => ({
+    ...toListItem(row),
+    programsText: join(readSetupItems(row.programs)),
+    skillsText: join(readSetupItems(row.skills)),
+    configFilesText: join(readSetupItems(row.configFiles)),
+  }));
 }
 
 /** Варианты для выбора в карточке разработки. */
@@ -259,9 +266,9 @@ export async function getAgentSetupBySlug(
 
   return {
     ...toListItem(row),
-    programs: readItems(row.programs),
-    skills: readItems(row.skills),
-    configFiles: readItems(row.configFiles),
+    programs: readSetupItems(row.programs),
+    skills: readSetupItems(row.skills),
+    configFiles: readSetupItems(row.configFiles),
     pdfAttachment: row.pdfAttachment === null ? null : toPdfInfo(row.pdfAttachment),
     tasks: viewer === null ? row.tasks.filter((task) => task.isPublic) : row.tasks,
     canEdit: viewer !== null && (isAdmin(viewer) || viewer.id === row.authorId),

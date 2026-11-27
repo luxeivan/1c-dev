@@ -30,6 +30,7 @@ type Props = {
   categories: { id: string; name: string }[];
   tags: { id: string; name: string }[];
   authors: { id: string; name: string }[];
+  areas: { id: string; name: string }[];
   canCreate: boolean;
 };
 
@@ -64,6 +65,10 @@ function buildQuery(filters: TaskListInput): string {
     params.set('authorId', filters.authorId);
   }
 
+  if (filters.areaId !== undefined) {
+    params.set('areaId', filters.areaId);
+  }
+
   if (filters.search !== undefined && filters.search !== '') {
     params.set('search', filters.search);
   }
@@ -81,7 +86,7 @@ function buildQuery(filters: TaskListInput): string {
   return query === '' ? '/developments' : `/developments?${query}`;
 }
 
-export function TaskList({ data, filters, categories, tags, authors, canCreate }: Props) {
+export function TaskList({ data, filters, categories, tags, authors, areas, canCreate }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState(filters.search ?? '');
 
@@ -300,6 +305,17 @@ export function TaskList({ data, filters, categories, tags, authors, canCreate }
             value={filters.authorId}
             onChange={(value) => navigate({ authorId: value })}
             options={authors.map((author) => ({ value: author.id, label: author.name }))}
+          />
+          <Select
+            id="area-filter"
+            placeholder="Область применения"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            style={{ minWidth: 220 }}
+            value={filters.areaId}
+            onChange={(value: string | undefined) => navigate({ areaId: value })}
+            options={areas.map((area) => ({ value: area.id, label: area.name }))}
           />
           <Button
             icon={<ReloadOutlined />}

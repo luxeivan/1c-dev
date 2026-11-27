@@ -1,6 +1,6 @@
 'use client';
 
-import { FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, FilterOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, Card, Input, Select, Space, Table, Typography } from 'antd';
 import dayjs from 'dayjs';
 import Link from 'next/link';
@@ -39,6 +39,10 @@ function buildQuery(filters: Filters): string {
 
   if (filters.search !== undefined && filters.search !== '') {
     params.set('search', filters.search);
+  }
+
+  if (filters.os !== undefined) {
+    params.set('os', filters.os);
   }
 
   const query = params.toString();
@@ -99,6 +103,11 @@ export function SetupList({ data, filters, authors, canCreate }: Props) {
           <Button icon={<ReloadOutlined />} onClick={() => router.push('/agent-setups')}>
             Сбросить
           </Button>
+          <a
+            href={`/api/agent-setups/export${buildQuery({ ...filters, page: 1 }).replace('/agent-setups', '')}`}
+          >
+            <Button icon={<DownloadOutlined />}>Экспорт в Excel</Button>
+          </a>
           {canCreate ? (
             <Link href="/agent-setups/new">
               <Button type="primary" icon={<PlusOutlined />}>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { MarkdownView } from '@/components/element/markdown-view';
+import { ReactionBar } from '@/components/entity/reaction-bar';
 import { CommentList } from '@/components/task/comment-list';
 import { CustomFieldEditor } from '@/components/task/custom-field-editor';
 import { PublicityTag } from '@/components/task/task-tags';
@@ -53,10 +54,11 @@ export default async function AgentSetupPage({ params }: PageProps) {
     notFound();
   }
 
-  const [fields, fieldValues, comments, me] = await Promise.all([
+  const [fields, fieldValues, comments, reactions, me] = await Promise.all([
     caller.customField.fields({ entityType: 'AGENT_SETUP' }),
     caller.customField.values({ entityType: 'AGENT_SETUP', entitySlug: setup.slug }),
     caller.comment.list({ entityType: 'AGENT_SETUP', entitySlug: setup.slug }),
+    caller.reaction.summary({ entityType: 'AGENT_SETUP', entitySlug: setup.slug }),
     caller.auth.me(),
   ]);
 
@@ -78,6 +80,15 @@ export default async function AgentSetupPage({ params }: PageProps) {
             <Button icon={<EditOutlined />}>Изменить</Button>
           </Link>
         ) : null}
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <ReactionBar
+          entityType="AGENT_SETUP"
+          entitySlug={setup.slug}
+          initial={reactions}
+          isAuthed={me !== null}
+        />
       </div>
 
       <Card title="Параметры" style={{ marginBottom: 16 }}>

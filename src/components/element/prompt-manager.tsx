@@ -85,6 +85,7 @@ export function PromptManager({ taskSlug, prompts, canEdit }: Props) {
               value={draft.text}
               onChange={(text) => setDraft({ ...draft, text })}
               placeholder="Промт для ИИ-агента"
+              upload={{ entityType: 'TASK', entitySlug: taskSlug }}
             />
             <Space size={12} wrap>
               <Input
@@ -133,6 +134,7 @@ export function PromptManager({ taskSlug, prompts, canEdit }: Props) {
                   <MarkdownEditor
                     value={draft.text}
                     onChange={(text) => setDraft({ ...draft, text })}
+                    upload={{ entityType: 'TASK', entitySlug: taskSlug }}
                   />
                   <Space size={12} wrap>
                     <Input

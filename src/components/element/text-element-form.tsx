@@ -51,6 +51,7 @@ export function TextElementForm({ taskSlug, kind, initialText, onSaved }: Props)
       <MarkdownEditor
         value={text}
         onChange={setText}
+        upload={{ entityType: 'TASK', entitySlug: taskSlug }}
         placeholder={
           kind === 'IDEA' ? 'Опишите идею и требования к разработке' : 'Дополнительное описание'
         }

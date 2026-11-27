@@ -16,11 +16,12 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const filters = parseTaskListParams(searchParams);
   const caller = await createServerCaller();
 
-  const [list, categories, tags, authors, me] = await Promise.all([
+  const [list, categories, tags, authors, areas, me] = await Promise.all([
     caller.task.list(filters),
     caller.category.list(),
     caller.tag.list(),
     caller.task.authors(),
+    caller.applicationArea.list(),
     caller.auth.me(),
   ]);
 
@@ -43,6 +44,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
         categories={categories.map((category) => ({ id: category.id, name: category.name }))}
         tags={tags.map((tag) => ({ id: tag.id, name: tag.name }))}
         authors={authors.map((author) => ({ id: author.id, name: author.name }))}
+        areas={areas.map((area) => ({ id: area.id, name: area.name }))}
         canCreate={me !== null}
       />
     </section>
