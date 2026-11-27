@@ -56,7 +56,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
         });
 
         message.success('Разработка создана');
-        router.push(`/tasks/${created.slug}/edit`);
+        router.push(`/developments/${created.slug}/edit`);
         router.refresh();
 
         return;
@@ -99,7 +99,7 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
         try {
           await removeMutation.mutateAsync({ slug: initial.slug });
           message.success('Разработка удалена');
-          router.push('/tasks');
+          router.push('/developments');
           router.refresh();
         } catch (error) {
           message.error(error instanceof Error ? error.message : 'Не удалось удалить разработку');
@@ -172,7 +172,9 @@ export function TaskForm({ mode, initial, categories, tags }: Props) {
           </Button>
           <Button
             onClick={() =>
-              router.push(mode === 'create' ? '/tasks' : `/tasks/${initial?.slug ?? ''}`)
+              router.push(
+                mode === 'create' ? '/developments' : `/developments/${initial?.slug ?? ''}`,
+              )
             }
           >
             Отмена

@@ -30,7 +30,7 @@ test.describe.serial('поиск и экспорт', () => {
   });
 
   test('поиск по названию находит разработку', async ({ page }) => {
-    await page.goto('/tasks');
+    await page.goto('/developments');
     await page.locator('#task-search').fill(marker);
 
     await expect(page).toHaveURL(/[?&]search=/);
@@ -38,13 +38,13 @@ test.describe.serial('поиск и экспорт', () => {
   });
 
   test('поиск без совпадений показывает пустой список', async ({ page }) => {
-    await page.goto('/tasks');
+    await page.goto('/developments');
     await page.locator('#task-search').fill('нет-такой-разработки-zzz');
     await expect(page.getByText('Разработок пока нет')).toBeVisible();
   });
 
   test('экспорт в Excel отдаёт xlsx с учётом фильтра', async ({ page }) => {
-    await page.goto(`/tasks?search=${marker}`);
+    await page.goto(`/developments?search=${marker}`);
 
     const download = await Promise.all([
       page.waitForEvent('download'),
@@ -64,7 +64,7 @@ test.describe.serial('поиск и экспорт', () => {
     const guest = await browser.newContext({ baseURL });
     const page = await guest.newPage();
 
-    await page.goto(`/tasks?search=${marker}`);
+    await page.goto(`/developments?search=${marker}`);
     await expect(page.getByRole('link', { name: new RegExp(marker) })).toBeVisible();
 
     await guest.close();

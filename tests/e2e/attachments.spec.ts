@@ -40,7 +40,7 @@ test.describe.serial('вложения', () => {
   });
 
   test('файл загружается и попадает в список', async () => {
-    await page.goto(`/tasks/${slug}/results`);
+    await page.goto(`/developments/${slug}/results`);
 
     await page.locator('input[type="file"]').setInputFiles(filePath);
 
@@ -49,7 +49,7 @@ test.describe.serial('вложения', () => {
   });
 
   test('повторная загрузка того же файла дедуплицируется', async () => {
-    await page.goto(`/tasks/${slug}/results`);
+    await page.goto(`/developments/${slug}/results`);
 
     await page.locator('input[type="file"]').setInputFiles(filePath);
 
@@ -63,14 +63,14 @@ test.describe.serial('вложения', () => {
     const badPath = testInfo.outputPath('virus.exe');
     await writeFile(badPath, 'MZ', 'utf8');
 
-    await page.goto(`/tasks/${slug}/results`);
+    await page.goto(`/developments/${slug}/results`);
     await page.locator('input[type="file"]').setInputFiles(badPath);
 
     await expect(page.getByText(/Расширение .exe не разрешено/)).toBeVisible({ timeout: 30_000 });
   });
 
   test('состав файлов фиксируется в ревизии результата', async () => {
-    await page.goto(`/tasks/${slug}/results`);
+    await page.goto(`/developments/${slug}/results`);
 
     await page.getByRole('checkbox').first().check();
     await page.getByRole('button', { name: 'Зафиксировать состав файлов (ревизия)' }).click();
@@ -84,7 +84,7 @@ test.describe.serial('вложения', () => {
   test('файл доступен только после публикации разработки', async () => {
     // Приватную разработку гость не видит — ссылка на файл отдаёт 403/404.
     const privateLink = await page
-      .goto(`/tasks/${slug}/results`)
+      .goto(`/developments/${slug}/results`)
       .then(() => page.getByRole('link', { name: fileName }).getAttribute('href'));
 
     expect(privateLink).toContain('/api/files/');
@@ -104,7 +104,7 @@ test.describe.serial('вложения', () => {
   });
 
   test('гость скачивает результат опубликованной разработки', async () => {
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
@@ -124,7 +124,7 @@ test.describe.serial('вложения', () => {
     }
 
     const guestPage = await guestContext.newPage();
-    await guestPage.goto(`/tasks/${slug}`);
+    await guestPage.goto(`/developments/${slug}`);
 
     const link = guestPage.getByRole('link', { name: fileName });
     await expect(link).toBeVisible();

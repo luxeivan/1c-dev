@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getServerSession(authOptions);
 
   if (session?.user?.role !== 'ADMIN') {
-    redirect('/tasks');
+    redirect('/developments');
   }
 
   return (

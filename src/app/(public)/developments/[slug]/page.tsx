@@ -75,13 +75,13 @@ export default async function TaskPage({ params }: PageProps) {
         </div>
         {task.canEdit ? (
           <Space size={8} wrap>
-            <Link href={`/tasks/${task.slug}/prompts`}>
+            <Link href={`/developments/${task.slug}/prompts`}>
               <Button>Промты</Button>
             </Link>
-            <Link href={`/tasks/${task.slug}/results`}>
+            <Link href={`/developments/${task.slug}/results`}>
               <Button>Результаты</Button>
             </Link>
-            <Link href={`/tasks/${task.slug}/edit`}>
+            <Link href={`/developments/${task.slug}/edit`}>
               <Button icon={<EditOutlined />}>Изменить</Button>
             </Link>
           </Space>
@@ -217,7 +217,7 @@ export default async function TaskPage({ params }: PageProps) {
       </div>
 
       <div style={{ marginTop: 16 }}>
-        <Link href={`/tasks/${task.slug}/versions`}>
+        <Link href={`/developments/${task.slug}/versions`}>
           <Button>{task.canEdit ? 'Версии' : 'История версий'}</Button>
         </Link>
       </div>

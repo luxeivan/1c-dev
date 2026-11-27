@@ -28,11 +28,21 @@ test.describe.serial('разработки', () => {
 
   test('гость видит публичные разработки каталога', async () => {
     // Демо-разработка может уехать на другую страницу списка — ищем её поиском.
-    await page.goto('/tasks?search=%D0%94%D0%B5%D0%BC%D0%BE');
+    await page.goto('/developments?search=%D0%94%D0%B5%D0%BC%D0%BE');
 
     await expect(page.getByRole('heading', { name: 'Разработки' })).toBeVisible();
     await expect(page.getByText('Демо: загрузка файлов через ИИ-агента')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Новая разработка' })).toHaveCount(0);
+  });
+
+  test('старые адреса /tasks и /api/tasks/export редиректят (308)', async ({ request }) => {
+    const pageRedirect = await request.get('/tasks', { maxRedirects: 0 });
+    expect(pageRedirect.status()).toBe(308);
+    expect(pageRedirect.headers().location).toContain('/developments');
+
+    const apiRedirect = await request.get('/api/tasks/export', { maxRedirects: 0 });
+    expect(apiRedirect.status()).toBe(308);
+    expect(apiRedirect.headers().location).toContain('/api/developments/export');
   });
 
   test('регистрация нового автора', async () => {
@@ -40,10 +50,10 @@ test.describe.serial('разработки', () => {
   });
 
   test('создание разработки → страница редактирования', async () => {
-    await page.goto('/tasks');
+    await page.goto('/developments');
     await page.getByRole('button', { name: 'Новая разработка' }).click();
 
-    await expect(page).toHaveURL(/\/tasks\/new/);
+    await expect(page).toHaveURL(/\/developments\/new/);
 
     slug = await createTask(page, title);
     expect(slug).not.toBe('');
@@ -51,7 +61,7 @@ test.describe.serial('разработки', () => {
   });
 
   test('статус «Готово» + публичность, сохранение', async () => {
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
 
     await page
       .locator('.ant-form-item')
@@ -64,7 +74,7 @@ test.describe.serial('разработки', () => {
 
     await expect(page.getByText('Изменения сохранены')).toBeVisible({ timeout: 30_000 });
 
-    await page.goto(`/tasks/${slug}`);
+    await page.goto(`/developments/${slug}`);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByText('Публичная')).toBeVisible();
     await expect(page.getByText('Готово', { exact: true }).first()).toBeVisible();
@@ -74,12 +84,12 @@ test.describe.serial('разработки', () => {
     const guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();
 
-    await guestPage.goto('/tasks');
+    await guestPage.goto('/developments');
     const row = guestPage.getByRole('row', { name: new RegExp(title) });
     await expect(row).toBeVisible();
 
     await row.getByRole('link', { name: title }).click();
-    await expect(guestPage).toHaveURL(new RegExp(`/tasks/${slug}`));
+    await expect(guestPage).toHaveURL(new RegExp(`/developments/${slug}`));
     await expect(guestPage.getByRole('heading', { name: title })).toBeVisible();
 
     await guestContext.close();
@@ -93,10 +103,10 @@ test.describe.serial('разработки', () => {
     const guestContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
     const guestPage = await guestContext.newPage();
 
-    await guestPage.goto('/tasks');
+    await guestPage.goto('/developments');
     await expect(guestPage.getByText(privateTitle)).toHaveCount(0);
 
-    await guestPage.goto(`/tasks/${privateSlug}`);
+    await guestPage.goto(`/developments/${privateSlug}`);
     await expect(guestPage.getByText('404')).toBeVisible();
     await expect(guestPage.getByText(privateTitle)).toHaveCount(0);
 
@@ -104,7 +114,7 @@ test.describe.serial('разработки', () => {
   });
 
   test('фильтр по статусу фильтрует список', async () => {
-    await page.goto('/tasks');
+    await page.goto('/developments');
 
     await page.locator('.task-filter-status .ant-select-selector').click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'Черновик' }).click();
@@ -123,7 +133,7 @@ test.describe.serial('разработки', () => {
   });
 
   test('фильтр по автору показывает только его разработки', async () => {
-    await page.goto('/tasks');
+    await page.goto('/developments');
 
     await page.locator('.task-filter-author .ant-select-selector').click();
     await page.locator('.ant-select-item-option').filter({ hasText: 'E2E Автор' }).first().click();

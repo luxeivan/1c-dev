@@ -40,7 +40,7 @@ test.describe.serial('версии', () => {
   });
 
   test('версия v1 создаётся и сразу публикуется', async () => {
-    await page.goto(`/tasks/${slug}/versions`);
+    await page.goto(`/developments/${slug}/versions`);
     await page.getByRole('button', { name: 'Создать версию' }).click();
 
     const modal = page.getByRole('dialog');
@@ -55,13 +55,13 @@ test.describe.serial('версии', () => {
   });
 
   test('вторая ревизия идеи и версия v2', async () => {
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     const ideaCard = page.locator('.ant-card').filter({ hasText: 'Идея (ТЗ)' });
     await ideaCard.locator('textarea').fill(ideaV2);
     await ideaCard.getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByText('Сохранено как ревизия №2')).toBeVisible({ timeout: 30_000 });
 
-    await page.goto(`/tasks/${slug}/versions`);
+    await page.goto(`/developments/${slug}/versions`);
     await page.getByRole('button', { name: 'Создать версию' }).click();
 
     const modal = page.getByRole('dialog');
@@ -101,7 +101,7 @@ test.describe.serial('версии', () => {
     });
     await expect(page.getByRole('row', { name: /v1/ }).getByText('текущая')).toBeVisible();
 
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     const ideaCard = page.locator('.ant-card').filter({ hasText: 'Идея (ТЗ)' });
     await expect(ideaCard.locator('textarea')).toHaveValue(ideaV1);
   });

@@ -73,7 +73,7 @@ test.describe.serial('справочники и комментарии', () => {
   });
 
   test('комментарий добавляется и виден гостю после публикации', async () => {
-    await page.goto(`/tasks/${slug}`);
+    await page.goto(`/developments/${slug}`);
 
     await page.getByPlaceholder('Комментарий (Markdown)').fill('Комментарий **важный**');
     await page.getByRole('button', { name: 'Отправить' }).click();
@@ -81,7 +81,7 @@ test.describe.serial('справочники и комментарии', () => {
     await expect(page.getByText('Комментарий добавлен')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.comment .markdown-body strong')).toHaveText('важный');
 
-    await page.goto(`/tasks/${slug}/edit`);
+    await page.goto(`/developments/${slug}/edit`);
     await page.getByRole('switch', { name: 'Публичная разработка' }).click();
     await page
       .locator('.ant-form-item')
@@ -101,7 +101,7 @@ test.describe.serial('справочники и комментарии', () => {
     }
 
     const guestPage = await guestContext.newPage();
-    await guestPage.goto(`/tasks/${slug}`);
+    await guestPage.goto(`/developments/${slug}`);
 
     await expect(guestPage.locator('.comment .markdown-body strong')).toHaveText('важный');
     await expect(guestPage.getByRole('link', { name: /Репозиторий/ })).toBeVisible();

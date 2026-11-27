@@ -132,7 +132,7 @@ Endpoint: `POST /api/trpc/<router>.<procedure>` (batching — `GET /api/trpc/...
 
 ### Экспорт задач
 
-`GET /api/tasks/export?search=&status=&publicity=&categoryId=&tagId=&sort=&order=`
+`GET /api/developments/export?search=&status=&publicity=&categoryId=&tagId=&sort=&order=`
 
 Отдаёт `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (файл
 `tasks-YYYY-MM-DD-HH-mm.xlsx`). Фильтры — те же, что у `task.list` (без `page`/`pageSize`),

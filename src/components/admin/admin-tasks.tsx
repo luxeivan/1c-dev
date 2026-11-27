@@ -118,7 +118,7 @@ export function AdminTasks() {
             dataIndex: 'title',
             render: (title: string, row) => (
               <Space direction="vertical" size={0}>
-                <Link href={`/tasks/${row.slug}`}>{title}</Link>
+                <Link href={`/developments/${row.slug}`}>{title}</Link>
                 <span className="text-secondary">
                   {TASK_STATUS_LABELS[row.status]} · {row.authorName} ({row.authorEmail})
                 </span>

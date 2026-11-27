@@ -18,7 +18,7 @@ export default async function TaskPromptsPage({ params }: PageProps) {
   const me = await caller.auth.me();
 
   if (me === null) {
-    redirect(`/login?callbackUrl=/tasks/${params.slug}/prompts`);
+    redirect(`/login?callbackUrl=/developments/${params.slug}/prompts`);
   }
 
   let task: Awaited<ReturnType<typeof caller.task.bySlug>>;
@@ -30,7 +30,7 @@ export default async function TaskPromptsPage({ params }: PageProps) {
   }
 
   if (!task.canEdit && !task.isPublic) {
-    redirect(`/tasks/${task.slug}`);
+    redirect(`/developments/${task.slug}`);
   }
 
   const elements = await caller.element.list({ taskSlug: task.slug });
@@ -47,7 +47,7 @@ export default async function TaskPromptsPage({ params }: PageProps) {
     <section className="page-section">
       <div className="page-section__head">
         <div>
-          <Link href={`/tasks/${task.slug}`}>
+          <Link href={`/developments/${task.slug}`}>
             <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }}>
               К разработке
             </Button>
