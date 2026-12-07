@@ -1,6 +1,7 @@
 # dependencies
 node_modules/
 .pnpm-store/
+.pnp.*
 
 # build
 .next/
@@ -8,18 +9,40 @@ out/
 dist/
 build/
 .turbo/
+.cache/
+*.tsbuildinfo
+next-env.d.ts
 
-# env
+# env (в репозиторий попадает только пример)
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+
+# секреты и сертификаты
+nginx/certs/*
+!nginx/certs/.gitkeep
+*.pem
+*.key
+*.p12
+*.pfx
+letsencrypt/
+certbot/
 
 # runtime data
 uploads/
 backups/
+dumps/
 *.log
 logs/
+pnpm-debug.log*
+*.pid
+*.dump
+*.sql.gz
+
+# артефакты деплоя
+*.tgz
+*.tar.gz
+deploy-*.tar
 
 # tests
 coverage/
@@ -30,18 +53,16 @@ blob-report/
 # editor / os
 .idea/
 .vscode/
+.claude/
 .DS_Store
 Thumbs.db
-
-# misc
-*.tsbuildinfo
-next-env.d.ts
 
 # task prompt (внутренний документ, не часть приложения)
 task.md
 
 # временные файлы
 .tmp/
+tmp/
 
 # e2e uploads
 .uploads-e2e/
