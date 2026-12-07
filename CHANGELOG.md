@@ -3,6 +3,19 @@
 Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — по этапам MVP.
 
+## [1.4.2] — 2026-11-27 · Удалённый репозиторий и .gitignore
+
+### Added
+
+- Remote `origin` → `https://github.com/luxeivan/1c-dev.git`, `main` запушен (ветка `main`).
+- `.gitignore`: секреты и сертификаты (`nginx/certs/*`, `*.pem`, `*.key`, `letsencrypt/`), артефакты
+  деплоя (`*.tgz`, `deploy-*.tar`), дампы (`*.dump`, `*.sql.gz`), `.cache/`, `.claude/`, `tmp/`,
+  `pnpm-debug.log*`, `.env.*` (кроме `.env.example`).
+
+### Changed
+
+- `AGENTS.md` §8/§12: единственный разрешённый remote — `origin` (по решению владельца).
+
 ## [1.4.1] — 2026-01-10 · Статусы идей
 
 ### Added

@@ -340,7 +340,8 @@ CommentLike      { userId, commentId }                 # unique(user, comment)
 
 ## 8. Git и отчётность
 
-- `git init` локально. Remote не настраиваем.
+- Remote: `origin` → `https://github.com/luxeivan/1c-dev.git` (единственный).
+  Пуш разрешён владельцем: `main` — после merge через скрипт; feature-ветки остаются локальными.
 - Ветки: `main` (защищённая, только merge), `feature/<stage>-<short-name>`, `fix/<...>`.
 - **Прямой коммит в `main` запрещён**. Merge — через `scripts/merge-to-main.sh` (утилита делает `git merge --no-ff` из feature-ветки после проверки что тесты/линт прошли).
 - Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`, `perf:`.
@@ -404,7 +405,7 @@ LOG_LEVEL=info
 - Менять стек, добавлять зависимости вне whitelist без одобрения.
 - Коммитить напрямую в `main`.
 - Удалять/править существующие миграции.
-- `git push` в любой remote.
+- `git push` в любой remote, кроме `origin` (единственный разрешённый).
 - Писать секреты/пароли/токены в код и коммиты.
 - `console.log` в коммитах.
 - `any` без обоснования в комментарии.

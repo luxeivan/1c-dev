@@ -9,6 +9,7 @@
 
 | Стенд | Адрес | Каталог на сервере |
 | --- | --- | --- |
+| Remote | `https://github.com/luxeivan/1c-dev.git` (`origin`, ветка `main`) | |
 | Prod | https://1c-dev.luxeivan.ru | `/srv/1c-dev` на `werstakoff@192.168.1.65` |
 | Dev (локально) | http://localhost:3000 | — |
 
